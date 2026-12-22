@@ -4,6 +4,7 @@ from conftest import TREND_MM_YIL
 
 from karadeniz.data import fully_valid, load_sla, time_axes
 from karadeniz.regions import BOXES, POINTS, haversine_km, region_masks, weighted_mean_series
+from karadeniz.sst import load_sst, nearest_cells
 from karadeniz.trend import trend_ar1
 
 
@@ -47,3 +48,18 @@ def test_bolge_maskeleri(nc_path):
     assert list(masks) == ["Tum havza", *POINTS, *BOXES]
     assert masks["Tum havza"].all()
     assert all(m.any() for m in masks.values())
+
+
+def test_sst_okuma(sst_dir):
+    time, lat, lon, values = load_sst(sst_dir)
+    assert str(time[0].date()) == "1993-01-01" and str(time[-1].date()) == "2026-10-01"
+    assert values.shape == (406, 26 * 59 - 1)  # kara hücresi ve ortalama satırı yok
+    tyear = (time.year + (time.month - 1) / 12).to_numpy()
+    r = trend_ar1(values.mean(1), tyear, time.month.to_numpy())
+    assert r["slope"][0] / 100 == pytest.approx(0.6, abs=0.02)  # °C/10 yıl
+
+
+def test_en_yakin_hucre_uzaktakini_eler():
+    index, near = nearest_cells(np.array([42.0, 43.0]), np.array([30.0, 30.0]), np.array([42.05, 46.0]), [30.0, 36.0])
+    assert index[0] == 0
+    assert near.tolist() == [True, False]

@@ -1,0 +1,17 @@
+ufuk_ay,model,rmse_cm,kazanc_yuzde,alt95,ust95
+1,AR2,4.97,0.0,0.0,0.0
+1,AR2 + yerel SST,4.97,0.06,-0.69,0.83
+1,AR2 + havza SST,4.95,0.39,-0.63,1.59
+1,AR2 + gelecek SST (üst sınır),4.85,2.38,0.38,4.68
+3,AR2,6.87,0.0,0.0,0.0
+3,AR2 + yerel SST,6.85,0.3,-0.36,0.96
+3,AR2 + havza SST,6.85,0.28,-0.06,0.65
+3,AR2 + gelecek SST (üst sınır),6.55,4.68,1.91,7.78
+6,AR2,7.41,0.0,0.0,0.0
+6,AR2 + yerel SST,7.45,-0.62,-2.93,2.52
+6,AR2 + havza SST,7.42,-0.19,-2.66,2.77
+6,AR2 + gelecek SST (üst sınır),7.0,5.49,2.92,8.05
+12,AR2,7.65,0.0,0.0,0.0
+12,AR2 + yerel SST,7.64,0.11,-0.21,0.45
+12,AR2 + havza SST,7.65,-0.03,-0.09,0.01
+12,AR2 + gelecek SST (üst sınır),7.28,4.83,2.62,6.9

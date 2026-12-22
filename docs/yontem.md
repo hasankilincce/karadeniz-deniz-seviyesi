@@ -31,8 +31,20 @@ Referanslar: süreklilik (son değer aynen sürer), trend + mevsim ve hücre baz
 
 2030, 2050 ve 2100 değerleri doğrusal trendin uzatılmasıdır, sinir ağı kullanılmaz. Artışlar Nisan 2026'daki kayıt sonuna göredir. Aralık yalnızca trendin belirsizliğini yansıtır; hızlanma, iklim senaryoları ve kıyıdaki düşey kara hareketi hesaba katılmaz.
 
+## Yüzey sıcaklığı
+
+Sıcaklık trendi deniz seviyesiyle aynı dönem (Ocak 1993 - Nisan 2026) ve aynı yöntemle hesaplanır. Tahmin testinde her deniz seviyesi hücresi en yakın sıcaklık hücresiyle eşlenir, 0,1 dereceden uzakta kalan 1.260 hücre dışarıda bırakılır. Bu yüzden AR(2) hatası README'deki tablodan biraz düşüktür (1 ayda 4,97 cm). Farkların %95 aralığı 12 aylık blok bootstrap ile bulunur. Test doğrusal bir model içindir, doğrusal olmayan bir ilişkiyi dışlamaz.
+
+## AR6 senaryoları
+
+Karadeniz'deki yedi mareografın (Poti, Batum, Tuapse, Sivastopol, Köstence, Varna, Burgaz) kara hareketi içermeyen projeksiyonları kullanılır. AR6'nın 2100'e kadar kullandığı yöntem izlenir: 1e ve 2e iş akışlarında orta değer medyanların ortalaması, olası aralık en düşük %17 ile en yüksek %83 değeridir ([açıklama](https://github.com/Rutgers-ESSP/IPCC-AR6-Sea-Level-Projections/blob/main/FAQ.md)). Özet tablo yedi istasyonun ortalamasını verir.
+
+- Türkiye'nin Karadeniz kıyısında AR6 istasyonu yoktur.
+- AR6 ekibi, yarı kapalı havzalarda iklim modelleri birbirinden ayrıldığı için dikkatli olunmasını ister. Aralıklar bu yüzden geniştir.
+- Senaryoların aralığı %17-83, altimetri trendinin aralığı %95'tir; genişlikleri doğrudan karşılaştırılamaz.
+
 ## Sınırlılıklar
 
-- 33 yıllık kayıt, onlarca yıl süren doğal dalgalanmaları trendden ayırmak için kısadır. Trend seçilen döneme duyarlıdır: 1993-2014 için 3,6, 1993-2022 için 1,7 mm/yıl kullanılmıştır.
+- 33 yıllık kayıt, onlarca yıl süren doğal dalgalanmaları trendden ayırmak için kısadır. Trend seçilen döneme duyarlıdır: 1993-2014 için 3,6, 1993-2022 için 1,7 mm/yıl kullanılmıştır. 1999'dan başlatılınca 1,2 ± 2,3 mm/yıl bulunur ve sıfırdan ayırt edilemez.
 - Altimetri kıyıya yaklaştıkça güvenilirliğini kaybeder; kent sonuçları yakın denizin ortalamasıdır, mareograf ölçümü değildir.
 - ConvLSTM sonuçları kayıtlı çalıştırmaya aittir. Yeniden eğitim, donanım ve kütüphane sürümüne göre küçük farklar verebilir.

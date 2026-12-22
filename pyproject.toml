@@ -13,13 +13,15 @@ dependencies = [
     "netCDF4",
     "numpy",
     "pandas",
+    "python-calamine",
     "scipy",
     "xarray",
 ]
 
 [project.optional-dependencies]
 model = ["torch"]
-dev = ["pytest", "ruff"]
+ar6 = ["numcodecs"]
+dev = ["openpyxl", "pytest", "ruff"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -55,3 +55,20 @@ def test_convlstm_ve_bolge_tablosu(nc_path, tmp_path):
     npz, future = tmp_path / "convlstm_cell_rmse.npz", tmp_path / "convlstm_future_cells.npz"
     run("07_convlstm_regions.py", "--nc", nc_path, "--npz", npz, "--future", future, "--out", tmp_path)
     assert (tmp_path / "convlstm_future_regions.csv").exists()
+
+
+@pytest.mark.parametrize(
+    ("name", "output"),
+    [("20_sst_trend.py", "sst_trend_regions.csv"), ("21_sst_forecast_test.py", "sst_forecast_test.csv")],
+)
+def test_sst_betikleri(name, output, nc_path, sst_dir, tmp_path):
+    run(name, "--nc", nc_path, "--sst", sst_dir, "--out", tmp_path)
+    assert (tmp_path / output).stat().st_size > 0
+
+
+def test_ar6_senaryolari_kayitli_veriyle(nc_path, tmp_path):
+    ar6 = SCRIPTS.parent / "results" / "ar6_blacksea.csv"
+    run("22_ar6_scenarios.py", "--nc", nc_path, "--ar6", ar6, "--out", tmp_path)
+    tab = pd.read_csv(tmp_path / "scenario_summary.csv")
+    # yapay veride trend 3 mm/yıl: 2100.5 - 2005 = 95,5 yıl -> 29 cm
+    assert tab[tab.senaryo.str.startswith("Altimetri") & (tab.yil == 2100)].orta_cm.item() == 29

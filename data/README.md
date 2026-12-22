@@ -21,3 +21,21 @@ Doğru dosyayı kullandığınızı kontrol etmek için:
 ```bash
 sha256sum data/yeni_altimetri_verisi.nc       # Windows: certutil -hashfile data\yeni_altimetri_verisi.nc SHA256
 ```
+
+## `sst/`
+
+20 ve 21 numaralı betikler için aylık deniz yüzeyi sıcaklığı. `SST_Detayli_Santigrat_*.xlsx` dosyalarını (beş dosya) `data/sst/` klasörüne koyun.
+
+| | |
+|---|---|
+| Kaynak | Harita ekibinin hazırladığı aylık ortalamalar; uydu ürününün adı eklenmeli |
+| Dönem | Ocak 1993 - Ekim 2026, aylık, 406 ay |
+| Izgara | 0,05°; 19.150 hücre tüm aylarda dolu |
+| Birim | °C (Kelvin dosyaları da okunur) |
+| Kapsam | Azak Denizi yok; 1.260 altimetri hücresinin sıcaklık karşılığı bulunmuyor |
+
+## AR6 deniz seviyesi projeksiyonları
+
+`results/ar6_blacksea.csv` depodadır, indirmeye gerek yoktur. Yeniden üretmek için `pip install -e ".[ar6]"` ve `python scripts/22_ar6_scenarios.py --download` (yaklaşık 1,7 GB indirir).
+
+Kaynak: Garner ve diğerleri (2021), IPCC AR6 Sea Level Projections, sürüm 20210809, [doi:10.5281/zenodo.5914709](https://doi.org/10.5281/zenodo.5914709), CC BY 4.0. Yayınlarda ayrıca IPCC AR6 WG1 Bölüm 9 (Fox-Kemper ve diğerleri, 2021) ve FACTS makalesi (Kopp ve diğerleri, 2023, [doi:10.5194/gmd-16-7461-2023](https://doi.org/10.5194/gmd-16-7461-2023)) kaynak gösterilmelidir.
