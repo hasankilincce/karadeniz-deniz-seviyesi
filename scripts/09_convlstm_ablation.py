@@ -4,8 +4,12 @@ ConvLSTM'in hangi parçası işe yarıyor? Her varyantta tek bir şey değişir:
   komsusuz     1x1 çekirdek: her hücre yalnızca kendi geçmişini görür
   ham          trend ve mevsim çıkarılmaz, yalnızca hücre ortalaması çıkarılır
   ar2_uzerine  ağ, AR(2)'nin hatasını düzeltmeyi öğrenir
+İki varyant hava verisi ister (önce 11_fetch_era5.py) ve yalnızca --variants ile adı verilince çalışır:
+  hava          ağ, son 12 ayın rüzgâr, basınç ve yağışını da girdi olarak görür
+  hava_uzerine  ağ, hava verili AR(2)'nin hatasını düzeltmeyi öğrenir; girdisi "hava" ile aynıdır
 Ağ, süreyi kısaltmak için 0,125 derecelik ızgarada (2x2 hücre ortalaması) eğitilir; hata özgün 0,0625
-derecelik hücrelerde hesaplanır. Çıktı: her varyant için test aylarının ortalama kare hatası.
+derecelik hücrelerde hesaplanır. Çıktı: her varyant için test aylarının ortalama kare hatası (ablation_convlstm_monthly.csv; hava
+varyantları weather_convlstm_monthly.csv).
 Çalıştırma:  python scripts/09_convlstm_ablation.py --variants temel komsusuz --seeds 3
 """
 
@@ -21,14 +25,17 @@ import torch.nn as nn
 from karadeniz.convlstm import ConvLSTM
 from karadeniz.data import fully_valid, load_sla, time_axes
 from karadeniz.forecast import HORIZONS, ar_predict, fit_base
+from karadeniz.weather import ALL, GROUPS, Weather, weather_predict
 
 WIN = 12
 VARIANTS = ("temel", "komsusuz", "ham", "ar2_uzerine")
+WEATHER_VARIANTS = ("hava", "hava_uzerine")
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--nc", default="data/yeni_altimetri_verisi.nc")
+ap.add_argument("--era5", default="data", help="ERA5 dosyalarının klasörü (hava varyantları)")
 ap.add_argument("--out", default="results")
-ap.add_argument("--variants", nargs="+", choices=VARIANTS, default=VARIANTS)
+ap.add_argument("--variants", nargs="+", choices=VARIANTS + WEATHER_VARIANTS, default=VARIANTS)
 ap.add_argument("--seeds", type=int, default=3)
 ap.add_argument("--train-end", default="2015-12")
 ap.add_argument("--epochs", type=int, default=40)
@@ -70,16 +77,19 @@ tr_orig, va_orig = np.arange(WIN - 1, val_start), np.arange(val_start, last_tr +
 te_orig = np.arange(train_n - max(HORIZONS), T - min(HORIZONS))
 
 
-def train_predict(G, target, kernel, seed, tag):
-    """G: (T,Hc,Wc) girdi; target: (T,4,Hc,Wc), satır başlangıç ayı. Test başlangıçları için tahmin döner."""
+def train_predict(G, target, kernel, seed, tag, extra=None):
+    """G: (T,Hc,Wc) girdi; extra: (T,C,Hc,Wc) ek girdi kanalları; target: (T,4,Hc,Wc), satır başlangıç ayı. Test başlangıçları için tahmin döner."""
     torch.manual_seed(seed)
     np.random.seed(seed)
-    model = ConvLSTM(2, a.filters, len(HORIZONS), k=kernel)
+    model = ConvLSTM(2 if extra is None else 2 + extra.shape[1], a.filters, len(HORIZONS), k=kernel)
     opt = torch.optim.Adam(model.parameters(), lr=a.lr)
 
     def forward(o):
         x = torch.tensor(np.stack([G[i - WIN + 1 : i + 1] for i in o]))[:, :, None]
-        return model(torch.cat([x, mask.expand(len(o), WIN, 1, Hc, Wc)], 2))
+        parts = [x, mask.expand(len(o), WIN, 1, Hc, Wc)]
+        if extra is not None:
+            parts.append(torch.tensor(np.stack([extra[i - WIN + 1 : i + 1] for i in o])))
+        return model(torch.cat(parts, 2))
 
     def epoch(orig, train):
         model.train(train)
@@ -122,6 +132,18 @@ for h in HORIZONS:
     ar2[h] = np.zeros_like(R)
     ar2[h][origins] = ar_predict(R, origins, train_n, h)
 
+extra, linear = None, {}
+if set(a.variants) & set(WEATHER_VARIANTS):
+    air = Weather(
+        a.era5, idx, tyear, months, da.latitude.values[row].astype(float), da.longitude.values[col].astype(float)
+    ).anomalies(train_n)
+    maps = [air[g][..., k] for g in ("wind", "msl", "rain") for k in range(air[g].shape[-1])]
+    extra = np.stack([to_coarse(np.broadcast_to(m, Y.shape)) for m in maps], 1)
+    for h in HORIZONS:
+        linear[h] = np.zeros_like(R)
+        linear[h][origins] = weather_predict(R, air, GROUPS[ALL], origins, train_n, h, "geçmiş", a.val_months)[0]
+corrects = {"ar2_uzerine": ar2, "hava_uzerine": linear}
+
 rows = []
 for name in a.variants:
     mean_only = name == "ham"
@@ -132,17 +154,18 @@ for name in a.variants:
     target = np.zeros((T, len(HORIZONS), Hc, Wc), np.float32)
     for j, h in enumerate(HORIZONS):
         target[: T - h, j] = G[h:]
-        if name == "ar2_uzerine":
-            target[:, j] -= to_coarse(ar2[h] / scale)
-    preds = [train_predict(G, target, 1 if name == "komsusuz" else 3, s, name) for s in range(a.seeds)]
+        if name in corrects:
+            target[:, j] -= to_coarse(corrects[name][h] / scale)
+    channels = extra if name in WEATHER_VARIANTS else None
+    preds = [train_predict(G, target, 1 if name == "komsusuz" else 3, s, name, channels) for s in range(a.seeds)]
     members = {**{str(s): p for s, p in enumerate(preds)}, "ortalama": np.mean(preds, 0)}
     for member, P in members.items():
         for j, h in enumerate(HORIZONS):
             tg = np.arange(train_n, T)
             og = tg - h
             p = P[og - te_orig[0], j].reshape(len(tg), -1)[:, coarse] * scale
-            if name == "ar2_uzerine":
-                p = p + ar2[h][og]
+            if name in corrects:
+                p = p + corrects[name][h][og]
             out = {name: B[tg] + p}
             if name == "temel":
                 out["temel_ar2_ortalamasi"] = base[tg] + (p + ar2[h][og]) / 2
@@ -151,9 +174,13 @@ for name in a.variants:
                     rows.append((key, member, h, f"{d:%Y-%m}", 1e4 * m))
 
 tab = pd.DataFrame(rows, columns=["model", "tohum", "ufuk_ay", "ay", "mse_cm2"])
-path = f"{a.out}/ablation_convlstm_monthly.csv"
-if os.path.exists(path):  # başka varyantların önceki sonuçları kalsın
-    old = pd.read_csv(path, dtype={"tohum": str})
-    tab = pd.concat([old[~old.model.isin(tab.model.unique())], tab])
-tab.round(4).to_csv(path, index=False)
+is_weather = tab.model.isin(WEATHER_VARIANTS)
+for file, part in (("ablation_convlstm_monthly", tab[~is_weather]), ("weather_convlstm_monthly", tab[is_weather])):
+    path = f"{a.out}/{file}.csv"
+    if part.empty:
+        continue
+    if os.path.exists(path):  # başka varyantların önceki sonuçları kalsın
+        old = pd.read_csv(path, dtype={"tohum": str})
+        part = pd.concat([old[~old.model.isin(part.model.unique())], part])
+    part.round(4).to_csv(path, index=False)
 print(np.sqrt(tab.groupby(["model", "tohum", "ufuk_ay"]).mse_cm2.mean()).unstack().round(2).to_string())

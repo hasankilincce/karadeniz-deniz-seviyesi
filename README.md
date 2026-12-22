@@ -38,6 +38,29 @@ Her adımın katkısı aynı 124 test ayında ölçüldü. Yüzde, 1 ay sonrası
 
 AR(2)'nin trend + mevsime üstünlüğü 3 aya kadar kanıtlanabiliyor, 6 ve 12 ayda kanıtlanamıyor. Bütün ufuklar: [evidence_steps.csv](results/evidence_steps.csv), farklı test dönemleri: [evidence_folds.csv](results/evidence_folds.csv).
 
+### Hava verisi tahmini iyileştiriyor mu?
+
+Evet, 1 ay sonrası için belirgin biçimde. AR(2)'ye son iki ayın rüzgâr, basınç ve yağışı (ERA5) eklenince hata **5,09 cm'den 3,33 cm'ye** iniyor. RMSE'deki azalma, AR(2)'ye göre:
+
+| Modele verilen hava | 1 ay | 3 ay | 6 ay | 12 ay |
+|---|---:|---:|---:|---:|
+| Son iki ay (gerçek tahminde kullanılabilir) | **%34,6** (29,1 … 39,5) | %5,9 (2,4 … 8,6) | %0,6 (0,0 … 1,1) | −%1,3 (−4,2 … 2,0) |
+| Hedef aya kadar her ay (üst sınır, tahmin değildir) | %40,3 (35,3 … 44,7) | %45,3 (38,9 … 50,3) | %42,4 (35,8 … 47,4) | %15,6 (−0,2 … 30,8) |
+
+![Hava verisinin katkısı](results/weather_test.png)
+
+Deniz seviyesi havaya bir ay gecikmeyle karşılık veriyor: yalnız hedef ayın havasını bilmek 1 ay sonrası için %1,5 kazandırıyor. 3 ay ve sonrasında asıl eksik, aradaki ayların henüz yaşanmamış havası.
+
+Aynı hava verisi ConvLSTM'e de verildi (son 12 ay, üç eğitimin ortalaması). 1 ay sonrası RMSE:
+
+| Model | Havasız | Havalı |
+|---|---:|---:|
+| AR(2) | 5,09 | **3,33** |
+| ConvLSTM | 5,36 | 4,77 |
+| AR(2)'nin üstüne ConvLSTM düzeltmesi | 5,11 | 3,34 |
+
+Hava verisi ConvLSTM'i de iyileştiriyor (%11,0; 6,0 … 17,0), ama aynı veriyi alan AR(2) belirgin biçimde önde. ConvLSTM onun üstüne kanıtlanabilir bir katkı yapmıyor. Tablolar: [weather_convlstm.csv](results/weather_convlstm.csv), [weather_test.csv](results/weather_test.csv), [weather_test_folds.csv](results/weather_test_folds.csv).
+
 Yöntemin ayrıntıları ve sınırlılıkları: [docs/yontem.md](docs/yontem.md)
 
 ## Kurulum
@@ -52,7 +75,7 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[model,dev]"
 ```
 
-`model` eki PyTorch ve scikit-learn'ü kurar; yalnızca ConvLSTM ve yöntem karşılaştırması (09, 10) için gereklidir. Veri dosyası depoda yoktur, nereye konacağı [data/README.md](data/README.md) içinde yazıyor.
+`hava` eki ERA5 indirme betiğinin (11) paketlerini ekler: `pip install -e ".[hava]"`. `model` eki PyTorch ve scikit-learn'ü kurar; yalnızca ConvLSTM ve yöntem karşılaştırması (09, 10) için gereklidir. Veri dosyası depoda yoktur, nereye konacağı [data/README.md](data/README.md) içinde yazıyor.
 
 ## Çalıştırma
 
@@ -70,6 +93,9 @@ Komutlar depo kökünden, sırayla çalıştırılır. Çıktılar varsayılan o
 | `python scripts/08_scenarios.py --gmsl ... --scenarios ...` | Küresel deniz seviyesi ve senaryo eğrileriyle projeksiyon. Girdileri henüz yok, sonuçlarda kullanılmadı |
 | `python scripts/09_convlstm_ablation.py` | ConvLSTM'in dört çeşidi, üçer eğitim (dört çekirdekte yaklaşık 40 dakika) |
 | `python scripts/10_evidence.py` | Her adımın katkısı ve %95 aralığı |
+| `python scripts/11_fetch_era5.py` | ERA5 aylık rüzgâr, basınç ve yağışını `data/` içine indirir (yaklaşık 75 GB okur) |
+| `python scripts/09_convlstm_ablation.py --variants hava hava_uzerine` | Hava verili ConvLSTM, üçer eğitim (dört çekirdekte yaklaşık 15 dakika); 11'den sonra, 12'den önce |
+| `python scripts/12_weather_test.py` | Hava verisinin tahmine katkısı ve üst sınırı (yaklaşık 4 dakika) |
 
 ConvLSTM eğitimi işlemcide saatler sürebilir. Kayıtlı sonuçların üzerine yazmadan denemek için:
 

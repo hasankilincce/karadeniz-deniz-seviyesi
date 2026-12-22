@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 model = ["scikit-learn", "torch"]
+hava = ["aiohttp", "dask", "fsspec", "h5py", "zarr"]
 dev = ["pytest", "ruff"]
 
 [tool.setuptools.packages.find]
