@@ -55,3 +55,15 @@ def test_convlstm_ve_bolge_tablosu(nc_path, tmp_path):
     npz, future = tmp_path / "convlstm_cell_rmse.npz", tmp_path / "convlstm_future_cells.npz"
     run("07_convlstm_regions.py", "--nc", nc_path, "--npz", npz, "--future", future, "--out", tmp_path)
     assert (tmp_path / "convlstm_future_regions.csv").exists()
+
+
+def test_kanit_betikleri(nc_path, tmp_path):
+    pytest.importorskip("torch")
+    pytest.importorskip("sklearn")
+    run("09_convlstm_ablation.py", "--nc", nc_path, "--out", tmp_path, "--epochs", 1, "--filters", 2, "--seeds", 1)
+    run("10_evidence.py", "--nc", nc_path, "--out", tmp_path, "--rows", 5000, "--boot", 200)
+    steps = pd.read_csv(tmp_path / "evidence_steps.csv")
+    assert (steps.alt95 <= steps.ust95).all()
+    assert "ConvLSTM, AR(2) yerine" in set(steps.adim)
+    rmse = pd.read_csv(tmp_path / "evidence_rmse.csv", index_col=0)
+    assert rmse.loc["trend+mevsim", "1"] == pytest.approx(1.0, abs=0.1)  # yapay verinin gürültüsü 1 cm

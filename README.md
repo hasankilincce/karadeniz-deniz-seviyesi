@@ -22,6 +22,22 @@ Test dönemi (2016-2026) hatası, RMSE, cm:
 | Trend + mevsim | 7,67 | 7,67 | 7,67 | **7,67** |
 | Süreklilik | 5,89 | 9,94 | 11,33 | 10,95 |
 
+### Ne işe yarıyor?
+
+Her adımın katkısı aynı 124 test ayında ölçüldü. Yüzde, 1 ay sonrası RMSE'deki azalmadır; parantez içi %95 aralık (12 aylık eşli blok bootstrap).
+
+| Adım | Etki | Sonuç |
+|---|---:|---|
+| Mevsimi modellemek | %7,7 (3,7 … 13,4) | işe yarıyor |
+| Doğrusal trendi uzatmak | %2,0 (−27,5 … 18,5) | fark kanıtlanamadı |
+| Son iki ayın bilgisini eklemek, AR(2) | %33,6 (25,4 … 40,1) | işe yarıyor |
+| AR(2) yerine ConvLSTM (3 eğitimin ortalaması) | −%5,3 (−9,9 … −0,9) | kötüleştiriyor |
+| ConvLSTM'de komşu hücreleri kullanmak | %0,8 (−0,7 … 2,2) | fark kanıtlanamadı |
+| ConvLSTM'i AR(2)'nin üstüne kurmak | −%0,3 (−0,7 … 0,1) | fark kanıtlanamadı |
+| AR(2) yerine gradyan artırmalı ağaç | −%7,0 (−12,3 … −2,2) | kötüleştiriyor |
+
+AR(2)'nin trend + mevsime üstünlüğü 3 aya kadar kanıtlanabiliyor, 6 ve 12 ayda kanıtlanamıyor. Bütün ufuklar: [evidence_steps.csv](results/evidence_steps.csv), farklı test dönemleri: [evidence_folds.csv](results/evidence_folds.csv).
+
 Yöntemin ayrıntıları ve sınırlılıkları: [docs/yontem.md](docs/yontem.md)
 
 ## Kurulum
@@ -36,7 +52,7 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[model,dev]"
 ```
 
-`model` eki PyTorch'u kurar ve yalnızca ConvLSTM için gereklidir. Veri dosyası depoda yoktur, nereye konacağı [data/README.md](data/README.md) içinde yazıyor.
+`model` eki PyTorch ve scikit-learn'ü kurar; yalnızca ConvLSTM ve yöntem karşılaştırması (09, 10) için gereklidir. Veri dosyası depoda yoktur, nereye konacağı [data/README.md](data/README.md) içinde yazıyor.
 
 ## Çalıştırma
 
@@ -52,6 +68,8 @@ Komutlar depo kökünden, sırayla çalıştırılır. Çıktılar varsayılan o
 | `python scripts/06_figures_en.py` | Rapor için İngilizce şekiller |
 | `python scripts/07_convlstm_regions.py` | ConvLSTM sonuçlarının bölgelere dağılımı |
 | `python scripts/08_scenarios.py --gmsl ... --scenarios ...` | Küresel deniz seviyesi ve senaryo eğrileriyle projeksiyon. Girdileri henüz yok, sonuçlarda kullanılmadı |
+| `python scripts/09_convlstm_ablation.py` | ConvLSTM'in dört çeşidi, üçer eğitim (dört çekirdekte yaklaşık 40 dakika) |
+| `python scripts/10_evidence.py` | Her adımın katkısı ve %95 aralığı |
 
 ConvLSTM eğitimi işlemcide saatler sürebilir. Kayıtlı sonuçların üzerine yazmadan denemek için:
 

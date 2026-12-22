@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-model = ["torch"]
+model = ["scikit-learn", "torch"]
 dev = ["pytest", "ruff"]
 
 [tool.setuptools.packages.find]
