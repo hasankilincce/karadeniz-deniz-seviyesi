@@ -1,0 +1,33 @@
+ufuk_ay,hava,bilgi,rmse_cm,rmse_azalmasi_yuzde,alt95,ust95,ceza,sonuc
+1,AR(2),hava yok,5.09,0.0,,,,
+1,rüzgâr,geçmiş hava,3.6,29.21,23.12,34.41,0.1,işe yarıyor
+1,basınç,geçmiş hava,3.47,31.78,26.85,36.09,0.0,işe yarıyor
+1,yağış,geçmiş hava,4.08,19.83,13.8,24.93,0.1,işe yarıyor
+1,rüzgâr + basınç + yağış,geçmiş hava,3.33,34.64,29.05,39.45,0.01,işe yarıyor
+1,rüzgâr + basınç + yağış,"bilinen gelecek, yalnız hedef ay",5.02,1.46,0.14,3.0,0.3,işe yarıyor
+1,rüzgâr + basınç + yağış,"bilinen gelecek, hedef aya kadar her ay",3.04,40.31,35.3,44.72,0.1,işe yarıyor
+1,rüzgâr + basınç + yağış,denetim: 5 yıl kaydırılmış hava,5.12,-0.59,-1.36,0.25,3.0,
+3,AR(2),hava yok,6.97,0.0,,,,
+3,rüzgâr,geçmiş hava,6.61,5.26,2.2,7.65,1.0,işe yarıyor
+3,basınç,geçmiş hava,6.6,5.3,1.3,8.69,0.1,işe yarıyor
+3,yağış,geçmiş hava,6.78,2.81,-0.65,5.79,0.1,fark kanıtlanamadı
+3,rüzgâr + basınç + yağış,geçmiş hava,6.56,5.92,2.43,8.55,1.0,işe yarıyor
+3,rüzgâr + basınç + yağış,"bilinen gelecek, yalnız hedef ay",6.96,0.24,-0.2,0.73,10.0,fark kanıtlanamadı
+3,rüzgâr + basınç + yağış,"bilinen gelecek, hedef aya kadar her ay",3.81,45.32,38.87,50.34,0.3,işe yarıyor
+3,rüzgâr + basınç + yağış,denetim: 5 yıl kaydırılmış hava,6.98,-0.05,-0.16,0.04,100.0,
+6,AR(2),hava yok,7.5,0.0,,,,
+6,rüzgâr,geçmiş hava,7.4,1.33,-0.91,3.57,0.3,fark kanıtlanamadı
+6,basınç,geçmiş hava,7.47,0.38,-0.13,0.91,3.0,fark kanıtlanamadı
+6,yağış,geçmiş hava,7.5,0.0,-0.01,0.01,100.0,fark kanıtlanamadı
+6,rüzgâr + basınç + yağış,geçmiş hava,7.46,0.56,0.04,1.1,10.0,işe yarıyor
+6,rüzgâr + basınç + yağış,"bilinen gelecek, yalnız hedef ay",7.5,0.02,-0.03,0.08,100.0,fark kanıtlanamadı
+6,rüzgâr + basınç + yağış,"bilinen gelecek, hedef aya kadar her ay",4.32,42.4,35.83,47.42,0.1,işe yarıyor
+6,rüzgâr + basınç + yağış,denetim: 5 yıl kaydırılmış hava,7.5,-0.02,-0.06,0.01,100.0,
+12,AR(2),hava yok,7.74,0.0,,,,
+12,rüzgâr,geçmiş hava,7.77,-0.33,-1.44,0.82,1.0,fark kanıtlanamadı
+12,basınç,geçmiş hava,7.74,-0.01,-0.04,0.02,100.0,fark kanıtlanamadı
+12,yağış,geçmiş hava,7.76,-0.28,-3.56,2.93,0.0,fark kanıtlanamadı
+12,rüzgâr + basınç + yağış,geçmiş hava,7.84,-1.29,-4.16,1.95,0.3,fark kanıtlanamadı
+12,rüzgâr + basınç + yağış,"bilinen gelecek, yalnız hedef ay",7.74,0.02,-0.02,0.07,100.0,fark kanıtlanamadı
+12,rüzgâr + basınç + yağış,"bilinen gelecek, hedef aya kadar her ay",6.54,15.55,-0.21,30.81,0.0,fark kanıtlanamadı
+12,rüzgâr + basınç + yağış,denetim: 5 yıl kaydırılmış hava,9.18,-18.64,-30.01,-6.18,0.03,

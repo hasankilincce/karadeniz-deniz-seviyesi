@@ -36,6 +36,17 @@ Referanslar: süreklilik (son değer aynen sürer), trend + mevsim ve hücre baz
 - 124 ay yalnızca on kadar bağımsız blok demektir, küçük farklar bu sınavla gösterilemeyebilir. Çoklu karşılaştırma düzeltmesi yapılmamıştır; sıfıra yakın biten aralıklar temkinli okunmalıdır.
 - Farklı test dönemlerinde doğrusal trendi eklemek dört dönemin üçünde hatayı artırmıştır. Bu, yükseliş olmadığını değil, geçmiş hızın ileriye her zaman taşınamadığını gösterir. Bu karşılaştırmaya anlamlılık testi uygulanmamıştır.
 
+## Hava verisi testi
+
+`12_weather_test.py`, hücre bazlı AR(2)'nin iki terimine ridge cezalı hava terimleri ekler: Karadeniz ortalaması, Ege-Marmara kutusu ve hücrenin kendi konumu için rüzgâr ve basınç; Karadeniz ve Tuna havzası kutusu için yağış. Mevsim yalnızca eğitim aylarından hesaplanıp çıkarılır, ceza eğitim döneminin son 36 başlangıç ayında seçilir.
+
+- "Geçmiş hava" satırları yalnızca başlangıç ayı ve öncesini kullanır. "Bilinen gelecek" satırları gerçekleşmiş havayı önceden verir; tahmin başarısı değil, kusursuz bir hava tahmini olsaydı bu modelin ulaşacağı sınırdır. Başka bir model daha iyisini yapabilir.
+- 1 aylık kazanç dört ayrı test döneminde %28-36 arasındadır. 3 aylık kazanç dört dönemin birinde görülmez.
+- Hava serisi 5 yıl kaydırılınca 1, 3 ve 6 ayda kazanç kaybolur, 12 ayda hata %19 artar. Bu yüzden 12 aylık satırlar güvenilir değildir.
+- Bir aylık gecikme, dosyanın ay etiketlerinin kaymasından da doğabilirdi. İki denetim buna karşı çıkıyor: 2003-2013'te altimetrinin yerel desenleri bağımsız etiketli HYCOM GOFS 3.1 yeniden analizine kaymasız durumda en çok benziyor (0,51; bir ay kaydırılınca 0,31 ve 0,37) ve desenler rüzgâra aynı ay içinde de karşılık veriyor. Gecikme yalnızca havza ortalamasında. Nedeni bu çalışmada gösterilmedi; [Volkov ve Landerer (2015)](https://doi.org/10.1007/s00382-015-2498-0) da Ege'nin Karadeniz'e bir ay öncülük ettiğini bulmuştur.
+- Altimetri ürününde atmosfer basıncı ve hızlı rüzgâr etkisi için düzeltme (DAC) uygulanır. Bu nedenle basıncın katkısı doğrudan su yüzeyini bastırması olarak okunmamalıdır; rüzgâr, basınç ve yağış birbirine bağlı olduğundan tek tek kazançları da neden göstermez.
+- Altimetri ve ERA5 sonradan işlenmiş arşivlerdir. Anlık çalışan bir sistemde kazanç daha düşük olabilir.
+
 ## Uzak yıllar
 
 2030, 2050 ve 2100 değerleri doğrusal trendin uzatılmasıdır, sinir ağı kullanılmaz. Artışlar Nisan 2026'daki kayıt sonuna göredir. Aralık yalnızca trendin belirsizliğini yansıtır; hızlanma, iklim senaryoları ve kıyıdaki düşey kara hareketi hesaba katılmaz.
