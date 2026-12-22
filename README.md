@@ -49,7 +49,17 @@ Evet, 1 ay sonrası için belirgin biçimde. AR(2)'ye son iki ayın rüzgâr, ba
 
 ![Hava verisinin katkısı](results/weather_test.png)
 
-Deniz seviyesi havaya bir ay gecikmeyle karşılık veriyor: yalnız hedef ayın havasını bilmek 1 ay sonrası için %1,5 kazandırıyor. 3 ay ve sonrasında asıl eksik, aradaki ayların henüz yaşanmamış havası. Tablolar: [weather_test.csv](results/weather_test.csv), [weather_test_folds.csv](results/weather_test_folds.csv).
+Deniz seviyesi havaya bir ay gecikmeyle karşılık veriyor: yalnız hedef ayın havasını bilmek 1 ay sonrası için %1,5 kazandırıyor. 3 ay ve sonrasında asıl eksik, aradaki ayların henüz yaşanmamış havası.
+
+Aynı hava verisi ConvLSTM'e de verildi (son 12 ay, üç eğitimin ortalaması). 1 ay sonrası RMSE:
+
+| Model | Havasız | Havalı |
+|---|---:|---:|
+| AR(2) | 5,09 | **3,33** |
+| ConvLSTM | 5,36 | 4,77 |
+| AR(2)'nin üstüne ConvLSTM düzeltmesi | 5,11 | 3,34 |
+
+Hava verisi ConvLSTM'i de iyileştiriyor (%11,0; 6,0 … 17,0), ama aynı veriyi alan AR(2) belirgin biçimde önde. ConvLSTM onun üstüne kanıtlanabilir bir katkı yapmıyor. Tablolar: [weather_convlstm.csv](results/weather_convlstm.csv), [weather_test.csv](results/weather_test.csv), [weather_test_folds.csv](results/weather_test_folds.csv).
 
 Yöntemin ayrıntıları ve sınırlılıkları: [docs/yontem.md](docs/yontem.md)
 
@@ -84,6 +94,7 @@ Komutlar depo kökünden, sırayla çalıştırılır. Çıktılar varsayılan o
 | `python scripts/09_convlstm_ablation.py` | ConvLSTM'in dört çeşidi, üçer eğitim (dört çekirdekte yaklaşık 40 dakika) |
 | `python scripts/10_evidence.py` | Her adımın katkısı ve %95 aralığı |
 | `python scripts/11_fetch_era5.py` | ERA5 aylık rüzgâr, basınç ve yağışını `data/` içine indirir (yaklaşık 75 GB okur) |
+| `python scripts/09_convlstm_ablation.py --variants hava hava_uzerine` | Hava verili ConvLSTM, üçer eğitim (dört çekirdekte yaklaşık 15 dakika); 11'den sonra, 12'den önce |
 | `python scripts/12_weather_test.py` | Hava verisinin tahmine katkısı ve üst sınırı (yaklaşık 4 dakika) |
 
 ConvLSTM eğitimi işlemcide saatler sürebilir. Kayıtlı sonuçların üzerine yazmadan denemek için:

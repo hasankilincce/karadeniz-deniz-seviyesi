@@ -4,7 +4,8 @@ Rüzgâr, basınç ve yağış deniz seviyesi tahminini ne kadar iyileştirir? �
   "bilinen gelecek": hedef aya kadarki GERÇEK hava da verilir; gerçek bir tahmin değildir, hava verisinden
                      (kusursuz hava tahmini olsaydı) beklenebilecek kazancın üst sınırını ölçer.
 Referans, hücre bazlı AR(2)'dir. Test ayları, hücreler ve bootstrap 10_evidence.py ile aynıdır.
-Çıktılar: weather_test.csv, weather_test_folds.csv, weather_test.png
+09_convlstm_ablation.py hava varyantlarıyla çalıştırılmışsa ConvLSTM de aynı aylarda karşılaştırılır.
+Çıktılar: weather_test.csv, weather_test_folds.csv, weather_test.png, weather_convlstm.csv
 Önce:        python scripts/11_fetch_era5.py
 Çalıştırma:  python scripts/12_weather_test.py
 """
@@ -15,13 +16,13 @@ import os
 import matplotlib
 import numpy as np
 import pandas as pd
-import xarray as xr
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from karadeniz.data import fully_valid, load_sla, time_axes
 from karadeniz.forecast import HORIZONS, ar_predict, block_bootstrap, fit_base
+from karadeniz.weather import ALL, GROUPS, Weather, weather_predict
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--nc", default="data/yeni_altimetri_verisi.nc")
@@ -31,17 +32,6 @@ ap.add_argument("--val-months", type=int, default=36)
 ap.add_argument("--boot", type=int, default=5000)
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
-
-PENALTIES = (0.0001, 0.001, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 100.0)
-STRAITS = dict(lat=(36, 41), lon=(23, 30))  # Ege, Çanakkale, Marmara
-DANUBE = dict(lat=(43, 50), lon=(9, 29))  # Tuna havzasının kabaca kutusu
-GROUPS = {
-    "rüzgâr": ("wind",),
-    "basınç": ("msl",),
-    "yağış": ("rain",),
-    "rüzgâr + basınç + yağış": ("wind", "msl", "rain"),
-}
-ALL = "rüzgâr + basınç + yağış"
 
 da = load_sla(a.nc)
 tyear, months = time_axes(da)
@@ -57,115 +47,12 @@ def n_until(date):
     return int((idx <= pd.Timestamp(date) + pd.offsets.MonthEnd(0)).sum())
 
 
-# ---------------- hava serileri ----------------
-def box_mean(x, lat_name, lon_name, box):
-    """cos(enlem) ağırlıklı kutu ortalaması."""
-    la, lo = x[lat_name], x[lon_name]
-    x = x.where(
-        (la >= box["lat"][0]) & (la <= box["lat"][1]) & (lo >= box["lon"][0]) & (lo <= box["lon"][1]), drop=True
-    )
-    return x.weighted(np.cos(np.deg2rad(x[lat_name]))).mean((lat_name, lon_name)).to_numpy()
-
-
-era = xr.open_dataset(f"{a.era5}/era5_wind_msl.nc").sel(time=idx).load()
-at_cells = dict(
-    latitude=xr.DataArray(lat, dims="cell"),
-    longitude=xr.DataArray(lon, dims="cell"),
-)
-area = np.cos(np.deg2rad(lat))
-local, basin, straits = {}, {}, {}
-for k in ("tx", "ty", "msl"):
-    local[k] = era[k].interp(**at_cells).to_numpy()
-    basin[k] = np.average(local[k], axis=1, weights=area)
-    straits[k] = box_mean(era[k], "latitude", "longitude", STRAITS)
-
-rain = xr.open_dataset(f"{a.era5}/era5_precip.nc").load()
-SEA = dict(lat=(41, 47), lon=(27.5, 42))
-tp = {}
-for name, box in (("deniz", SEA), ("Tuna", DANUBE)):
-    old = pd.Series(box_mean(rain.tp_wb2, "lat15", "lon15", box), rain.time_wb2.to_index())
-    new = pd.Series(box_mean(rain.tp_aws, "latitude", "longitude", box), rain.time_aws.to_index())
-    both = old.index.intersection(new.index)
-    print(
-        f"yağış, {name}: iki kaynağın {len(both)} ortak ayında oran {new[both].mean() / old[both].mean():.3f}, "
-        f"korelasyon {np.corrcoef(old[both], new[both])[0, 1]:.4f}"
-    )
-    tp[name] = pd.concat([old, new[new.index > old.index[-1]]]).reindex(idx).to_numpy()
-    assert np.isfinite(tp[name]).all()
-
-
-def weather(group):
-    """(T, N veya 1, değişken) hava değişkenleri."""
-    if group == "rain":
-        return np.stack([tp["deniz"], tp["Tuna"]], -1)[:, None]
-    keys = ("tx", "ty") if group == "wind" else ("msl",)
-    shared = np.stack([s[k] for k in keys for s in (basin, straits)], -1)[:, None]
-    return np.concatenate(
-        [np.stack([local[k] for k in keys], -1), np.broadcast_to(shared, (T, N, shared.shape[-1]))], -1
-    )
-
-
-RAW = {g: weather(g) for g in ("wind", "msl", "rain")}
-
-
-def anomalies(train_n):
-    """Mevsimi yalnızca eğitim aylarından çıkarılmış, eğitim dönemi sapmasına bölünmüş hava değişkenleri."""
-    out = {}
-    for g, x in RAW.items():
-        flat = x.reshape(T, -1)
-        r = flat - fit_base(flat, tyear, months, train_n, trend=False)
-        out[g] = (r / r[:train_n].std(0)).reshape(x.shape)
-    return out
-
-
-# ---------------- model: AR(2) terimleri cezasız, hava terimleri ridge cezalı ----------------
-def features(W, groups, o, h, mode, cells):
-    """mode: "geçmiş" başlangıç ayı ve bir önceki ay; "hedef" yalnız hedef ay; "hepsi" geçmiş + hedef aya kadar her ay
-    (hedef ay, ondan önceki ay ve daha önceki ara ayların ortalaması)."""
-    pick = []
-    if mode != "hedef":
-        pick += [[0], [-1]]
-    if mode != "geçmiş":
-        pick.append([h])
-    if mode == "hepsi" and h > 1:
-        pick.append([h - 1])
-    if mode == "hepsi" and h > 2:
-        pick.append(range(1, h - 1))
-    cols = []
-    for g in groups:
-        w = W[g] if W[g].shape[1] == 1 else W[g][:, cells]
-        cols += [np.mean([w[o + k] for k in ks], axis=0) for ks in pick]
-    n = np.arange(N)[cells].size
-    return np.concatenate([np.broadcast_to(c, (len(o), n, c.shape[-1])) for c in cols], -1)
-
-
-def solve_predict(R, X, t, o, Xo, h, penalties):
-    """t aylarında eğitilir, o aylarından tahmin eder; her ceza için bir tahmin döner."""
-    A = np.concatenate([R[t][..., None], R[t - 1][..., None], X], -1).transpose(1, 0, 2)
-    B = np.concatenate([R[o][..., None], R[o - 1][..., None], Xo], -1).transpose(1, 0, 2)
-    G = A.transpose(0, 2, 1) @ A
-    b = A.transpose(0, 2, 1) @ R[t + h].T[..., None]
-    D = np.diag([0.0, 0.0] + [1.0] * X.shape[-1]) * len(t)
-    return [(B @ np.linalg.solve(G + lam * D, b))[..., 0].T for lam in penalties]
-
-
-def weather_predict(R, W, groups, og, train_n, h, mode):
-    """Ceza, eğitim döneminin son `val_months` başlangıç ayında ve her beşinci hücrede seçilir; test ayları girmez."""
-
-    def fit(cells, t, o, penalties):
-        X, Xo = (features(W, groups, q, h, mode, cells) for q in (t, o))
-        return solve_predict(R[:, cells], X, t, o, Xo, h, penalties)
-
-    va = np.arange(train_n - h - a.val_months, train_n - h)
-    some = slice(None, None, 5)
-    trial = fit(some, np.arange(1, va[0] + 1 - h), va, PENALTIES)
-    lam = PENALTIES[int(np.argmin([np.mean((R[va + h][:, some] - p) ** 2) for p in trial]))]
-    return fit(slice(None), np.arange(1, train_n - h), og, [lam])[0], lam
+weather = Weather(a.era5, idx, tyear, months, lat, lon)
 
 
 def setup(end):
     n0 = n_until(end)
-    return n0, Y - fit_base(Y, tyear, months, n0), anomalies(n0)
+    return n0, Y - fit_base(Y, tyear, months, n0), weather.anomalies(n0)
 
 
 # ---------------- ana test: 2016-01 sonrası ----------------
@@ -180,14 +67,16 @@ for h in HORIZONS:
     runs.append(("bilinen gelecek, yalnız hedef ay", ALL, "hedef"))
     runs.append(("bilinen gelecek, hedef aya kadar her ay", ALL, "hepsi"))
     for kind, g, mode in runs:
-        p, lam = weather_predict(R, W, GROUPS[g], og, train_n, h, mode)
+        p, lam = weather_predict(R, W, GROUPS[g], og, train_n, h, mode, a.val_months)
         e = ((R[tg] - p) ** 2).mean(1)
         gain, lo, hi = block_bootstrap(ref, e, n=a.boot)
         verdict = "işe yarıyor" if lo > 0 else "kötüleştiriyor" if hi < 0 else "fark kanıtlanamadı"
         rows.append((h, g, kind, np.sqrt(e.mean()), gain, lo, hi, lam, verdict))
+        if (kind, g) == ("geçmiş hava", ALL):
+            monthly["AR(2)", h], monthly["AR(2) + hava", h] = ref, e
     # sahte hava: aynı takvim ayı korunarak 5 yıl kaydırılmış seri; kazanç vermemeli
     shifted = {k: np.roll(w, 60, axis=0) for k, w in W.items()}
-    p, lam = weather_predict(R, shifted, GROUPS[ALL], og, train_n, h, "hepsi")
+    p, lam = weather_predict(R, shifted, GROUPS[ALL], og, train_n, h, "hepsi", a.val_months)
     e = ((R[tg] - p) ** 2).mean(1)
     rows.append(
         (h, ALL, "denetim: 5 yıl kaydırılmış hava", np.sqrt(e.mean()), *block_bootstrap(ref, e, n=a.boot), lam, "")
@@ -197,6 +86,27 @@ tab = pd.DataFrame(rows, columns=cols).round(2)
 tab.to_csv(f"{a.out}/weather_test.csv", index=False)
 print("\n" + tab.to_string(index=False))
 
+# ---------------- hava verili ConvLSTM ----------------
+NETS = {"temel": "ConvLSTM", "hava": "ConvLSTM + hava", "hava_uzerine": "AR(2) + hava + ConvLSTM düzeltmesi"}
+paths = [f"{a.out}/ablation_convlstm_monthly.csv", f"{a.out}/weather_convlstm_monthly.csv"]
+if all(map(os.path.exists, paths)):
+    net = pd.concat([pd.read_csv(p, dtype={"tohum": str}) for p in paths])
+    for (m, s, h), g in net[net.model.isin(NETS)].groupby(["model", "tohum", "ufuk_ay"]):
+        g = g.sort_values("ay")
+        assert list(g.ay) == [f"{d:%Y-%m}" for d in idx[tg]], "ConvLSTM sonuçları başka test aylarına ait"
+        monthly[NETS[m] + ("" if s == "ortalama" else f" [tohum {s}]"), h] = g.mse_cm2.to_numpy()
+    rows = []
+    for (m, h), e in monthly.items():
+        row = [h, m, np.sqrt(e.mean())]
+        for against in ("AR(2)", "ConvLSTM", "AR(2) + hava"):
+            row += block_bootstrap(monthly[against, h], e, n=a.boot) if m != against else (0.0, np.nan, np.nan)
+        rows.append(row)
+    cols = [f"{x} ({r})" for r in ("AR(2)", "ConvLSTM", "AR(2) + hava") for x in ("azalma_yuzde", "alt95", "ust95")]
+    cmp = pd.DataFrame(rows, columns=["ufuk_ay", "model", "rmse_cm", *cols]).round(2)
+    cmp = cmp.sort_values(["ufuk_ay", "model"])
+    cmp.to_csv(f"{a.out}/weather_convlstm.csv", index=False)
+    print("\nHava verili ConvLSTM; azalma sütunları parantezdeki modele göre:\n" + cmp.to_string(index=False))
+
 # ---------------- sonuç seçilen test dönemine mi bağlı? ----------------
 rows = []
 for end, last in (("2005-12", "2010-12"), ("2010-12", "2015-12"), ("2015-12", "2020-12"), ("2020-12", "2026-04")):
@@ -205,7 +115,7 @@ for end, last in (("2005-12", "2010-12"), ("2010-12", "2015-12"), ("2015-12", "2
     for h in HORIZONS:
         ref = np.sqrt(np.mean((r[t] - ar_predict(r, t - h, n0, h)) ** 2))
         past, known = (
-            np.sqrt(np.mean((r[t] - weather_predict(r, w, GROUPS[ALL], t - h, n0, h, mode)[0]) ** 2))
+            np.sqrt(np.mean((r[t] - weather_predict(r, w, GROUPS[ALL], t - h, n0, h, mode, a.val_months)[0]) ** 2))
             for mode in ("geçmiş", "hepsi")
         )
         gains = [100 * (1 - v / ref) for v in (past, known)]

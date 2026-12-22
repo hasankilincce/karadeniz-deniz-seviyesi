@@ -87,3 +87,15 @@ def test_hava_verisi(nc_path, era5_dir, tmp_path):
     assert abs(gain[3, "geçmiş hava", all3]) < 10
     assert gain[3, "bilinen gelecek, hedef aya kadar her ay", all3] > 50
     assert gain[1, "denetim: 5 yıl kaydırılmış hava", all3] < 10
+
+
+def test_havali_convlstm(nc_path, era5_dir, tmp_path):
+    pytest.importorskip("torch")
+    pytest.importorskip("sklearn")
+    common = ("--nc", nc_path, "--era5", era5_dir, "--out", tmp_path)
+    fast = ("--epochs", 1, "--filters", 2, "--seeds", 1)
+    run("09_convlstm_ablation.py", *common, *fast, "--variants", "temel", "hava", "hava_uzerine")
+    run("12_weather_test.py", *common, "--boot", 200)
+    tab = pd.read_csv(tmp_path / "weather_convlstm.csv")
+    assert {"ConvLSTM", "ConvLSTM + hava", "AR(2) + hava + ConvLSTM düzeltmesi", "AR(2) + hava"} <= set(tab.model)
+    assert tab.rmse_cm.notna().all()

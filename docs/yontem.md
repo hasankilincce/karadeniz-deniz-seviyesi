@@ -45,6 +45,7 @@ Referanslar: süreklilik (son değer aynen sürer), trend + mevsim ve hücre baz
 - Hava serisi 5 yıl kaydırılınca 1, 3 ve 6 ayda kazanç kaybolur, 12 ayda hata %19 artar. Bu yüzden 12 aylık satırlar güvenilir değildir.
 - Bir aylık gecikme, dosyanın ay etiketlerinin kaymasından da doğabilirdi. İki denetim buna karşı çıkıyor: 2003-2013'te altimetrinin yerel desenleri bağımsız etiketli HYCOM GOFS 3.1 yeniden analizine kaymasız durumda en çok benziyor (0,51; bir ay kaydırılınca 0,31 ve 0,37) ve desenler rüzgâra aynı ay içinde de karşılık veriyor. Gecikme yalnızca havza ortalamasında. Nedeni bu çalışmada gösterilmedi; [Volkov ve Landerer (2015)](https://doi.org/10.1007/s00382-015-2498-0) da Ege'nin Karadeniz'e bir ay öncülük ettiğini bulmuştur.
 - Altimetri ürününde atmosfer basıncı ve hızlı rüzgâr etkisi için düzeltme (DAC) uygulanır. Bu nedenle basıncın katkısı doğrudan su yüzeyini bastırması olarak okunmamalıdır; rüzgâr, basınç ve yağış birbirine bağlı olduğundan tek tek kazançları da neden göstermez.
+- Hava verili ConvLSTM, aynı 11 hava değişkenini son 12 ay için ek girdi kanalı olarak görür; eğitim düzeni havasız ağınkiyle aynıdır. Doğrulama hatası ilk 2-6 turda en düşüğe iner, ağ hızla ezberler. Öğrenme hızı 0,0003'e indirilince ve filtre sayısı 8'e düşürülünce birer eğitimle 1 ay RMSE'si 5,13 ve 4,98 cm çıktı, sonuç değişmedi. Kapsamlı ayar taraması yapılmadı.
 - Altimetri ve ERA5 sonradan işlenmiş arşivlerdir. Anlık çalışan bir sistemde kazanç daha düşük olabilir.
 
 ## Uzak yıllar
