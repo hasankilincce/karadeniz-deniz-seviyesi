@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "karadeniz-deniz-seviyesi"
+version = "0.1.0"
+description = "Karadeniz'de uydu altimetrisiyle deniz seviyesi trendi ve ConvLSTM ile kısa vadeli tahmin"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib",
+    "netCDF4",
+    "numpy",
+    "pandas",
+    "scipy",
+    "xarray",
+]
+
+[project.optional-dependencies]
+model = ["torch"]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+# E402: matplotlib arka ucu, pyplot içe aktarılmadan önce seçiliyor; E501: satır uzunluğunu ruff format yönetiyor
+# E741: l ve I gibi kısa matematiksel adlar
+ignore = ["E402", "E501", "E741"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

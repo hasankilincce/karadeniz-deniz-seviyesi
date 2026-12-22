@@ -1,29 +1,83 @@
-# Karadeniz deniz seviyesi - kod paketi
+# Karadeniz Deniz Seviyesi Analizi
 
-Kurulum:  pip install xarray netCDF4 scipy pandas matplotlib torch
-Girdi:    yeni_altimetri_verisi.nc  (degisken: sla; boyutlar: time, latitude, longitude)
-          Asagidaki komutlarda --nc yerine dosyanizin adini yazin.
+[![CI](https://github.com/hasankilincce/karadeniz-deniz-seviyesi/actions/workflows/ci.yml/badge.svg)](https://github.com/hasankilincce/karadeniz-deniz-seviyesi/actions/workflows/ci.yml)
 
-Calistirma sirasi
-1. python 01_trend_map.py   --nc yeni_altimetri_verisi.nc --out out
-     Hucre bazli trend haritasi (mm/yil), AR(1) duzeltmeli hata, anlamlilik noktalamasi, CSV.
-2. python 02_regions.py     --nc yeni_altimetri_verisi.nc --out out
-     Samsun/Trabzon/Sinop/Rize/Zonguldak + acik deniz bolgeleri; ciftler icin FARK SERISI testi.
-     (Bolge tanimlari utils.py sonunda: POINTS, BOXES.)
-3. python 03_baselines.py   --nc yeni_altimetri_verisi.nc
-     Havza ortalamasi icin referans modeller (sureklilik, mevsimsel naif, trend+mevsim, AR2).
-4. python 04_convlstm.py    --nc yeni_altimetri_verisi.nc --out out --epochs 40 --seeds 1 --final
-     ConvLSTM, 1/3/6/12 ay: RMSE tablosu, beceri haritalari; --final: tum veriyle yeniden egit,
-     Nisan 2026 sonrasi 1/3/6/12 ay tahmini. Once --epochs 2 ile deneyin. CPU'da saatler surer.
-     Ciktilar: convlstm_rmse.csv, convlstm_cell_rmse.npz, convlstm_future_cells.npz, haritalar.
-5. python 05_extrapolate.py --nc yeni_altimetri_verisi.nc --out out
-     Yalnizca Karadeniz verisi: trend surerse 2030/2050/2100 (belirsizlik araligiyla).
-6. python 06_figures_en.py  --nc yeni_altimetri_verisi.nc --out out
-     Rapor icin Ingilizce sekiller (trend haritasi, bolgeler, projeksiyon).
-7. python 07_convlstm_regions.py --nc yeni_altimetri_verisi.nc --npz out/convlstm_cell_rmse.npz --future out/convlstm_future_cells.npz --out out
-     04 bittikten sonra: ConvLSTM bolge tablosu (Tablo 9), Ingilizce beceri haritasi (Sekil 18),
-     bolgelere gore gelecek tahmini.
+Uydu altimetrisiyle Karadeniz'de deniz seviyesinin 1993-2026 arasında ne kadar değiştiğini hücre hücre ve bölge bölge hesaplayan, 1-12 ay sonrasını ConvLSTM ile tahmin edip basit istatistiksel modellerle karşılaştıran çalışma. İzmir Kâtip Çelebi Üniversitesi ENG401 disiplinler arası proje dersi kapsamında yürütülüyor.
 
-Opsiyonel: 05_scenarios.py kuresel deniz seviyesi (NASA) ve senaryo egrisi gerektirir; bu projede kullanilmadi.
+![Hücre bazlı deniz seviyesi trendi](results/trend_map.png)
 
-Egitim/test ayrimi: trend+mevsim yalnizca <=2015 verisinden hesaplanir (veri sizintisi yok).
+## Bulgular
+
+- **Havza ortalaması trendi +2,2 ± 1,8 mm/yıl** (%95 aralık, otokorelasyon düzeltmeli). Hücrelerin %81'inde trend istatistiksel olarak anlamlı.
+- **Kıyıda en hızlı artış Samsun'da** (+2,9 ± 1,7), en yavaş Rize'de (+1,6 ± 1,7 mm/yıl). Rize'nin trendi tek başına anlamlı değil, ama iki kent arasındaki fark anlamlı.
+- **ConvLSTM, basit AR(2) modelini geçemedi.** Bir ay sonrasında trend+mevsim modelinden belirgin biçimde iyi, altı ay ve sonrasında ise ona üstünlüğü yok.
+- **Trend aynı hızla sürerse** 2100'e kadar yaklaşık 16 cm artış (3-29 cm). Bu bir tahmin değil, düz çizgi uzatmasıdır; hızlanma içermez.
+
+Test dönemi (2016-2026) hatası, RMSE, cm:
+
+| Model | 1 ay | 3 ay | 6 ay | 12 ay |
+|---|---:|---:|---:|---:|
+| AR(2) | **5,09** | **6,97** | **7,50** | 7,74 |
+| ConvLSTM | 5,46 | 7,12 | 7,80 | 7,78 |
+| Trend + mevsim | 7,67 | 7,67 | 7,67 | **7,67** |
+| Süreklilik | 5,89 | 9,94 | 11,33 | 10,95 |
+
+Yöntemin ayrıntıları ve sınırlılıkları: [docs/yontem.md](docs/yontem.md)
+
+## Kurulum
+
+Python 3.11 veya üstü gerekir.
+
+```bash
+git clone https://github.com/hasankilincce/karadeniz-deniz-seviyesi.git
+cd karadeniz-deniz-seviyesi
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -e ".[model,dev]"
+```
+
+`model` eki PyTorch'u kurar ve yalnızca ConvLSTM için gereklidir. Veri dosyası depoda yoktur, nereye konacağı [data/README.md](data/README.md) içinde yazıyor.
+
+## Çalıştırma
+
+Komutlar depo kökünden, sırayla çalıştırılır. Çıktılar varsayılan olarak `results/` klasörüne yazılır.
+
+| Betik | Ne yapar |
+|---|---|
+| `python scripts/01_trend_map.py` | Hücre bazlı trend haritası ve anlamlılık |
+| `python scripts/02_regions.py` | Kıyı kentleri ve açık deniz bölgeleri, bölge çiftleri için fark testi |
+| `python scripts/03_baselines.py --nc data/yeni_altimetri_verisi.nc` | Havza ortalaması için referans modeller (ekrana yazar) |
+| `python scripts/04_convlstm.py --final` | ConvLSTM eğitimi, değerlendirmesi ve gelecek 1-12 ay tahmini |
+| `python scripts/05_extrapolate.py` | Trend sürerse 2030, 2050 ve 2100 |
+| `python scripts/06_figures_en.py` | Rapor için İngilizce şekiller |
+| `python scripts/07_convlstm_regions.py` | ConvLSTM sonuçlarının bölgelere dağılımı |
+| `python scripts/08_scenarios.py --gmsl ... --scenarios ...` | Küresel deniz seviyesi ve senaryo eğrileriyle projeksiyon. Girdileri henüz yok, sonuçlarda kullanılmadı |
+
+ConvLSTM eğitimi işlemcide saatler sürebilir. Kayıtlı sonuçların üzerine yazmadan denemek için:
+
+```bash
+python scripts/04_convlstm.py --epochs 2 --out outputs/deneme
+```
+
+Modelin hücre bazlı sonuçları `results/` içinde olduğundan 07 numaralı betik yeniden eğitim yapmadan çalışır.
+
+## Depo yapısı
+
+```
+src/karadeniz/   ortak kod: veri yükleme, trend ve hata payı, bölgeler
+scripts/         sırayla çalıştırılan analiz betikleri
+results/         tablolar ve şekiller
+data/            veri klasörü (içeriği depoya girmez)
+docs/            yöntem ve sınırlılıklar
+tests/           yapay veriyle çalışan testler
+```
+
+## Katkı
+
+Çalışma düzeni için [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bakın. Analiz kodunun ilk sürümünü Samet ve Irmak Cemre hazırladı.
+
+## Veri kaynağı ve lisans
+
+Altimetri verisi Copernicus Marine Service ürünüdür: [SEALEVEL_EUR_PHY_L4_MY_008_068](https://data.marine.copernicus.eu/product/SEALEVEL_EUR_PHY_L4_MY_008_068/description). Yayınlarda Copernicus'un atıf koşullarına uyulmalıdır.
+
+Kod için henüz bir lisans seçilmedi, tüm hakları yazarlarına aittir.

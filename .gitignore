@@ -1,1 +1,23 @@
+# Veri dosyaları depoya konmaz (bkz. data/README.md)
+data/*
+!data/README.md
 *.nc
+
+# Deneme çıktıları
+outputs/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Ortam ve editör
+.env
+.DS_Store
+.idea/
+.vscode/
+~$*
