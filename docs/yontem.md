@@ -27,6 +27,15 @@ Zonguldak, Sinop, Samsun, Trabzon ve Rize için kentin 50 km çevresindeki deniz
 
 Referanslar: süreklilik (son değer aynen sürer), trend + mevsim ve hücre bazlı AR(2). README'deki tablo tüm hücrelerin hatasını verir. `03_baselines.py` ise havza ortalaması üzerinde çalıştığı için daha düşük hatalar bulur, iki sonuç doğrudan karşılaştırılamaz.
 
+## Adımların katkısını ölçme
+
+`09_convlstm_ablation.py` ve `10_evidence.py` her seferinde tek bir şeyi değiştirip hatayı aynı hücrelerde ve aynı 124 test ayında ölçer. İki yöntemin farkı, aylık ortalama kare hatalar 12 aylık bloklar hâlinde 5.000 kez yeniden örneklenerek sınanır. %95 aralık sıfırı içeriyorsa fark kanıtlanmış sayılmaz.
+
+- ConvLSTM çeşitleri üç farklı başlangıçla eğitilir ve tahminlerinin ortalaması alınır. Süre için ağ 0,125 derecelik ızgarada çalışır; hata özgün hücrelerde hesaplanır. Bu sadeleştirmenin kendisi yaklaşık 0,2 cm'lik (RMS) ayrıntı kaybettirir. İlk eğitimin hatası kayıtlı tam çözünürlüklü çalıştırmayla uyuşur (1 ayda 5,45 ve 5,46 cm).
+- EOF sayısı ve ridge cezası, test döneminden değil eğitim döneminin son 36 başlangıç ayından seçilir. Ağaç modelinin ayarları taranmamıştır.
+- 124 ay yalnızca on kadar bağımsız blok demektir, küçük farklar bu sınavla gösterilemeyebilir. Çoklu karşılaştırma düzeltmesi yapılmamıştır; sıfıra yakın biten aralıklar temkinli okunmalıdır.
+- Farklı test dönemlerinde doğrusal trendi eklemek dört dönemin üçünde hatayı artırmıştır. Bu, yükseliş olmadığını değil, geçmiş hızın ileriye her zaman taşınamadığını gösterir. Bu karşılaştırmaya anlamlılık testi uygulanmamıştır.
+
 ## Uzak yıllar
 
 2030, 2050 ve 2100 değerleri doğrusal trendin uzatılmasıdır, sinir ağı kullanılmaz. Artışlar Nisan 2026'daki kayıt sonuna göredir. Aralık yalnızca trendin belirsizliğini yansıtır; hızlanma, iklim senaryoları ve kıyıdaki düşey kara hareketi hesaba katılmaz.

@@ -1,0 +1,65 @@
+adim,referans,yeni,ufuk_ay,rmse_azalmasi_yuzde,alt95,ust95,sonuc
+Mevsimi modellemek,ortalama,ortalama+mevsim,1,7.65,3.68,13.37,işe yarıyor
+Mevsimi modellemek,ortalama,ortalama+mevsim,3,7.65,3.68,13.37,işe yarıyor
+Mevsimi modellemek,ortalama,ortalama+mevsim,6,7.65,3.68,13.37,işe yarıyor
+Mevsimi modellemek,ortalama,ortalama+mevsim,12,7.65,3.68,13.37,işe yarıyor
+Trendi eklemek,ortalama+mevsim,trend+mevsim,1,2.03,-27.45,18.52,fark kanıtlanamadı
+Trendi eklemek,ortalama+mevsim,trend+mevsim,3,2.03,-27.45,18.52,fark kanıtlanamadı
+Trendi eklemek,ortalama+mevsim,trend+mevsim,6,2.03,-27.45,18.52,fark kanıtlanamadı
+Trendi eklemek,ortalama+mevsim,trend+mevsim,12,2.03,-27.45,18.52,fark kanıtlanamadı
+Son ayların bilgisini eklemek (AR(2)),trend+mevsim,AR(2),1,33.6,25.37,40.07,işe yarıyor
+Son ayların bilgisini eklemek (AR(2)),trend+mevsim,AR(2),3,9.06,2.26,15.94,işe yarıyor
+Son ayların bilgisini eklemek (AR(2)),trend+mevsim,AR(2),6,2.15,-1.56,5.69,fark kanıtlanamadı
+Son ayların bilgisini eklemek (AR(2)),trend+mevsim,AR(2),12,-0.98,-2.39,0.44,fark kanıtlanamadı
+AR(2)'den önce yalnızca trendi çıkarmak,"AR(2), trend çıkarılmadan",AR(2),1,0.45,-4.76,4.7,fark kanıtlanamadı
+AR(2)'den önce yalnızca trendi çıkarmak,"AR(2), trend çıkarılmadan",AR(2),3,1.86,-13.35,11.1,fark kanıtlanamadı
+AR(2)'den önce yalnızca trendi çıkarmak,"AR(2), trend çıkarılmadan",AR(2),6,1.98,-20.23,15.19,fark kanıtlanamadı
+AR(2)'den önce yalnızca trendi çıkarmak,"AR(2), trend çıkarılmadan",AR(2),12,2.28,-23.82,17.46,fark kanıtlanamadı
+Bir yerine iki ay geriye bakmak,AR(1),AR(2),1,0.06,-0.72,0.81,fark kanıtlanamadı
+Bir yerine iki ay geriye bakmak,AR(1),AR(2),3,0.17,-0.05,0.44,fark kanıtlanamadı
+Bir yerine iki ay geriye bakmak,AR(1),AR(2),6,-0.18,-0.7,0.24,fark kanıtlanamadı
+Bir yerine iki ay geriye bakmak,AR(1),AR(2),12,0.06,-0.57,0.62,fark kanıtlanamadı
+İki yerine on iki ay geriye bakmak,AR(2),AR(12),1,-1.74,-2.87,-0.43,kötüleştiriyor
+İki yerine on iki ay geriye bakmak,AR(2),AR(12),3,-2.06,-4.47,-0.14,kötüleştiriyor
+İki yerine on iki ay geriye bakmak,AR(2),AR(12),6,-1.9,-3.76,-0.32,kötüleştiriyor
+İki yerine on iki ay geriye bakmak,AR(2),AR(12),12,-5.95,-10.21,-2.32,kötüleştiriyor
+Hücreye özel katsayı,"AR(2), tüm hücreler ortak katsayı",AR(2),1,0.14,-0.2,0.45,fark kanıtlanamadı
+Hücreye özel katsayı,"AR(2), tüm hücreler ortak katsayı",AR(2),3,0.08,-0.23,0.45,fark kanıtlanamadı
+Hücreye özel katsayı,"AR(2), tüm hücreler ortak katsayı",AR(2),6,-0.13,-0.34,0.1,fark kanıtlanamadı
+Hücreye özel katsayı,"AR(2), tüm hücreler ortak katsayı",AR(2),12,-0.24,-0.4,-0.12,kötüleştiriyor
+AR(2)'den önce trend ve mevsimi çıkarmak,"AR(2), trend ve mevsim çıkarılmadan",AR(2),1,6.78,0.93,11.47,işe yarıyor
+AR(2)'den önce trend ve mevsimi çıkarmak,"AR(2), trend ve mevsim çıkarılmadan",AR(2),3,13.48,-1.58,22.98,fark kanıtlanamadı
+AR(2)'den önce trend ve mevsimi çıkarmak,"AR(2), trend ve mevsim çıkarılmadan",AR(2),6,11.14,-10.05,23.6,fark kanıtlanamadı
+AR(2)'den önce trend ve mevsimi çıkarmak,"AR(2), trend ve mevsim çıkarılmadan",AR(2),12,8.37,-13.24,21.61,fark kanıtlanamadı
+"EOF + ridge, AR(2) yerine",AR(2),EOF + ridge,1,0.65,-5.56,5.52,fark kanıtlanamadı
+"EOF + ridge, AR(2) yerine",AR(2),EOF + ridge,3,-0.0,-2.83,2.65,fark kanıtlanamadı
+"EOF + ridge, AR(2) yerine",AR(2),EOF + ridge,6,-1.7,-4.99,1.45,fark kanıtlanamadı
+"EOF + ridge, AR(2) yerine",AR(2),EOF + ridge,12,0.85,-0.31,2.01,fark kanıtlanamadı
+"Gradyan artırmalı ağaç, AR(2) yerine",AR(2),Gradyan artırmalı ağaç,1,-6.98,-12.29,-2.15,kötüleştiriyor
+"Gradyan artırmalı ağaç, AR(2) yerine",AR(2),Gradyan artırmalı ağaç,3,-8.78,-16.01,-2.09,kötüleştiriyor
+"Gradyan artırmalı ağaç, AR(2) yerine",AR(2),Gradyan artırmalı ağaç,6,-13.51,-23.58,-4.57,kötüleştiriyor
+"Gradyan artırmalı ağaç, AR(2) yerine",AR(2),Gradyan artırmalı ağaç,12,-3.97,-13.74,5.02,fark kanıtlanamadı
+"ConvLSTM, trend+mevsim yerine",trend+mevsim,ConvLSTM,1,30.09,24.0,35.01,işe yarıyor
+"ConvLSTM, trend+mevsim yerine",trend+mevsim,ConvLSTM,3,6.68,1.8,11.6,işe yarıyor
+"ConvLSTM, trend+mevsim yerine",trend+mevsim,ConvLSTM,6,-0.58,-3.05,2.1,fark kanıtlanamadı
+"ConvLSTM, trend+mevsim yerine",trend+mevsim,ConvLSTM,12,-2.87,-5.59,-0.58,kötüleştiriyor
+"ConvLSTM, AR(2) yerine",AR(2),ConvLSTM,1,-5.28,-9.9,-0.85,kötüleştiriyor
+"ConvLSTM, AR(2) yerine",AR(2),ConvLSTM,3,-2.61,-6.08,0.03,fark kanıtlanamadı
+"ConvLSTM, AR(2) yerine",AR(2),ConvLSTM,6,-2.79,-5.57,0.52,fark kanıtlanamadı
+"ConvLSTM, AR(2) yerine",AR(2),ConvLSTM,12,-1.87,-3.83,-0.01,kötüleştiriyor
+ConvLSTM'de komşu hücreleri kullanmak,"ConvLSTM, komşusuz (1x1)",ConvLSTM,1,0.79,-0.68,2.24,fark kanıtlanamadı
+ConvLSTM'de komşu hücreleri kullanmak,"ConvLSTM, komşusuz (1x1)",ConvLSTM,3,0.38,-0.61,1.61,fark kanıtlanamadı
+ConvLSTM'de komşu hücreleri kullanmak,"ConvLSTM, komşusuz (1x1)",ConvLSTM,6,-0.62,-3.0,2.11,fark kanıtlanamadı
+ConvLSTM'de komşu hücreleri kullanmak,"ConvLSTM, komşusuz (1x1)",ConvLSTM,12,1.21,-0.48,3.0,fark kanıtlanamadı
+ConvLSTM'den önce trend ve mevsimi çıkarmak,"ConvLSTM, trend ve mevsim çıkarılmadan",ConvLSTM,1,6.34,-1.76,12.35,fark kanıtlanamadı
+ConvLSTM'den önce trend ve mevsimi çıkarmak,"ConvLSTM, trend ve mevsim çıkarılmadan",ConvLSTM,3,9.65,-3.88,18.69,fark kanıtlanamadı
+ConvLSTM'den önce trend ve mevsimi çıkarmak,"ConvLSTM, trend ve mevsim çıkarılmadan",ConvLSTM,6,5.22,-14.02,17.84,fark kanıtlanamadı
+ConvLSTM'den önce trend ve mevsimi çıkarmak,"ConvLSTM, trend ve mevsim çıkarılmadan",ConvLSTM,12,4.45,-20.85,19.78,fark kanıtlanamadı
+ConvLSTM'i AR(2)'nin üstüne kurmak,AR(2),AR(2) + ConvLSTM düzeltmesi,1,-0.3,-0.72,0.05,fark kanıtlanamadı
+ConvLSTM'i AR(2)'nin üstüne kurmak,AR(2),AR(2) + ConvLSTM düzeltmesi,3,-1.16,-2.66,0.11,fark kanıtlanamadı
+ConvLSTM'i AR(2)'nin üstüne kurmak,AR(2),AR(2) + ConvLSTM düzeltmesi,6,-1.17,-2.31,-0.01,kötüleştiriyor
+ConvLSTM'i AR(2)'nin üstüne kurmak,AR(2),AR(2) + ConvLSTM düzeltmesi,12,-1.37,-2.8,0.08,fark kanıtlanamadı
+AR(2) ile ConvLSTM'in ortalamasını almak,AR(2),AR(2) ile ConvLSTM ortalaması,1,-1.36,-3.44,0.61,fark kanıtlanamadı
+AR(2) ile ConvLSTM'in ortalamasını almak,AR(2),AR(2) ile ConvLSTM ortalaması,3,-0.82,-2.4,0.4,fark kanıtlanamadı
+AR(2) ile ConvLSTM'in ortalamasını almak,AR(2),AR(2) ile ConvLSTM ortalaması,6,-1.08,-2.49,0.61,fark kanıtlanamadı
+AR(2) ile ConvLSTM'in ortalamasını almak,AR(2),AR(2) ile ConvLSTM ortalaması,12,-0.81,-1.78,0.12,fark kanıtlanamadı
