@@ -21,3 +21,19 @@ Doğru dosyayı kullandığınızı kontrol etmek için:
 ```bash
 sha256sum data/yeni_altimetri_verisi.nc       # Windows: certutil -hashfile data\yeni_altimetri_verisi.nc SHA256
 ```
+
+## `karadeniz_veri/`
+
+`python scripts/30_fetch_drivers.py su ruzgar derin tuzluluk ipcc` komutu indirir. Copernicus Marine hesabı gerekir, IPCC için gerekmez.
+
+| Dosya | Kaynak | Dönem | Birim |
+|---|---|---|---|
+| `su_dengesi.csv` | BLKSEA_MULTIYEAR_PHY_007_004, su akıları | 1993-01 - 2025-05 (son iki ay boş) | kg m⁻² s⁻¹; toplamlar kg s⁻¹ |
+| `ruzgar_aylik.nc` | aynı ürün, momentum akıları | 1993-01 - 2025-07 | N m⁻² |
+| `derin_yillik.nc` | aynı ürün, yıllık `thetao`, `so` | 1993 - 2024 | °C, PSU |
+| `tuzluluk_zos_aylik.nc` | aynı ürün, yüzey `so` ve `zos` | 1993-01 - 2026-04 | PSU, m |
+| `ipcc_parcalar.npz` | IPCC AR6 mareograf örnekleri, düşey kara hareketi hariç | 2020 - 2100 | mm |
+
+## `oisst_v21/`
+
+NOAA OISST v2.1, günlük, 0,25°, yılda bir dosya (1993-2024), °C. Harita ekibinin `KARADENİZ-SSP` klasöründen.

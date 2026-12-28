@@ -94,6 +94,29 @@ tests/           yapay veriyle çalışan testler
 
 Çalışma düzeni için [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bakın. Analiz kodunun ilk sürümünü Samet ve Irmak Cemre hazırladı.
 
+## Su dengesi, sterik etki ve 2100
+
+Nehir, yağış ve buharlaşma, deniz seviyesindeki aylık oynamanın görülmeyen dönemlerde yaklaşık %50'sini açıklıyor. En güçlü etken nehirler (Tuna ağzı r = 0,59). Yüzey sıcaklığıyla ilişki zayıf (r = 0,20) ama 777 hücrenin tamamında pozitif.
+
+| 2100'de artış (cm, 1995-2014'e göre) | IPCC AR6, olduğu gibi | Karadeniz ölçümüyle ağırlıklandırılmış |
+|---|---:|---:|
+| SSP1-2.6 | 39 (20-59) | 35 (26-45) |
+| SSP2-4.5 | 45 (21-69) | 42 (31-55) |
+| SSP3-7.0 | 55 (32-79) | 50 (39-63) |
+| SSP5-8.5 | 64 (44-86) | 64 (53-76) |
+
+Parantez içi %17-83 aralığıdır. Yöntem geçmiş hızın gelecekle ilişkili kalacağını varsayar; SSP2-4.5 orta değeri su düzeltmesinin seçimine göre 38-47 cm arasında değişir. Ayrıntılar ve sınırlar: [docs/su-dengesi-ve-2100.md](docs/su-dengesi-ve-2100.md).
+
+```bash
+pip install -e ".[veri]"
+python scripts/30_fetch_drivers.py su ruzgar derin ipcc   # data/karadeniz_veri/
+python scripts/31_water_balance.py
+python scripts/32_sst_correlation.py --oisst <OISST klasörü>
+python scripts/33_steric.py
+python scripts/34_ar6_constrained.py
+python scripts/35_driver_forecast.py
+```
+
 ## Veri kaynağı ve lisans
 
 Altimetri verisi Copernicus Marine Service ürünüdür: [SEALEVEL_EUR_PHY_L4_MY_008_068](https://data.marine.copernicus.eu/product/SEALEVEL_EUR_PHY_L4_MY_008_068/description). Yayınlarda Copernicus'un atıf koşullarına uyulmalıdır.
