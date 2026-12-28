@@ -21,13 +21,28 @@ def basin_sla(da):
     return pd.Series(100 * s, pd.DatetimeIndex(da.time.values), name="SLA")
 
 
+def mm_per_discharge(path):
+    """1 m³/s'lik akının havza yüzeyine yayılmış karşılığı, mm/ay."""
+    d = pd.read_csv(path, comment="#", index_col=0)
+    area = (d.evs_toplam / d.evs_ortalama).median()  # m²
+    return 1000 * 86400 * 30.44 / area
+
+
+def load_grdc(path):
+    """GRDC aylık debi dosyasının ölçülen değerleri (m³/s); eksik aylar NaN."""
+    d = pd.read_csv(path, sep=";", comment="#", encoding="latin-1", skipinitialspace=True)
+    d.columns = d.columns.str.strip()
+    t = pd.to_datetime(d.iloc[:, 0].str[:7] + "-01")
+    s = pd.Series(d["Original"].to_numpy(float), pd.DatetimeIndex(t), name="istasyon")
+    return s.where(s >= 0)
+
+
 def load_water(path):
     """30_fetch_drivers.py çıktısı su_dengesi.csv -> nehir, yağış, buharlaşma, net (mm/ay) ve tuna (m³/s)."""
     d = pd.read_csv(path, comment="#", index_col=0)
     d.index = pd.to_datetime(d.index)
     d = d[d.evs_ortalama.notna()]
-    area = (d.evs_toplam / d.evs_ortalama).median()  # m²
-    mm = 86400 * 30.44 / area
+    mm = mm_per_discharge(path) / 1000
     out = pd.DataFrame(
         {
             "tuna": d.friver_tuna_toplam / 1000,
@@ -104,6 +119,36 @@ def steric_heights(ds, max_depth=200):
     return pd.DataFrame(h, index=ds.yil.values)
 
 
+def out_of_sample_r2(sla, water, flows, lags=4, block=4):
+    """0-3 ay önceki akıların, dörder yıllık dışarıda bırakılan dönemlerde açıkladığı oran."""
+    Z = pd.concat([sla, water], axis=1).loc[: water.index[-1]].apply(anomaly)
+    Q = pd.concat([Z.SLA] + [Z[c].shift(k) for c in flows for k in range(lags)], axis=1).dropna()
+    y, X, year = Q.iloc[:, 0].to_numpy(), Q.iloc[:, 1:].to_numpy(), Q.index.year
+    p = np.zeros(len(y))
+    for f in range(year.min(), year.max() + 1, block):
+        m = (year >= f) & (year < f + block)
+        p[m] = X[m] @ np.linalg.lstsq(X[~m], y[~m], rcond=None)[0]
+    return 1 - ((y - p) ** 2).sum() / (y**2).sum()
+
+
+def warming(forcing, start=1850):
+    """Yıllık zorlamadan (W/m²) küresel ısınma (°C). İki katmanlı model, Geoffroy vd. (2013) çok model ortalaması.
+
+    Seri 1980'de başladığı için öncesi sıfırdan ilk değere doğrusal bir artışla temsil edilir.
+    """
+    c, c0, gamma, lam = 7.3, 106.0, 0.73, 1.13
+    spin = np.linspace(0, forcing[0], 1980 - start, endpoint=False)
+    surface = deep = 0.0
+    out = []
+    for f in np.r_[spin, forcing]:
+        surface, deep = (
+            surface + (f - lam * surface - gamma * (surface - deep)) / c,
+            deep + gamma * (surface - deep) / c0,
+        )
+        out.append(surface)
+    return np.array(out[len(spin) :])
+
+
 def weighted_quantile(x, w, q):
     i = np.argsort(x)
     return np.interp(q, np.cumsum(w[i]) / w.sum(), x[i])
@@ -117,7 +162,11 @@ __all__ = [
     "black_sea_mask",
     "corr_ci",
     "corrected_trend",
+    "load_grdc",
     "load_water",
+    "mm_per_discharge",
+    "out_of_sample_r2",
     "steric_heights",
+    "warming",
     "weighted_quantile",
 ]

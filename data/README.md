@@ -37,3 +37,10 @@ sha256sum data/yeni_altimetri_verisi.nc       # Windows: certutil -hashfile data
 ## `oisst_v21/`
 
 NOAA OISST v2.1, günlük, 0,25°, yılda bir dosya (1993-2024), °C. Harita ekibinin `KARADENİZ-SSP` klasöründen.
+
+## Tuna debisi ve SSP zorlaması
+
+| Dosya | Kaynak | Not |
+|---|---|---|
+| `6742900_Q_Month.txt` | GRDC, Ceatal Izmail, [Zenodo 23587317](https://zenodo.org/records/23587317), zip içindeki `Monthly/` klasörü | 1991-2025, m³/s; 2022-2024 eksik. Ölçümün sahibi INHGA (Romanya); lisans koşullarına bakın, ham veriyi depoya koymayın |
+| `blacksea_ml_basin_monthly_summary_1980_2100.parquet` | Harita ekibinin `KARADENİZ-SSP/data/ml_cube` klasörü | Yalnızca toplam etkin ışınımsal zorlama (`erf_total_wm2`) kullanılır |

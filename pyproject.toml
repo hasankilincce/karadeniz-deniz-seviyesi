@@ -20,7 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 model = ["scikit-learn", "torch"]
-veri = ["cdsapi", "copernicusmarine", "dask", "numcodecs"]
+veri = ["cdsapi", "copernicusmarine", "dask", "numcodecs", "pyarrow"]
 dev = ["pytest", "ruff"]
 
 [tool.setuptools.packages.find]

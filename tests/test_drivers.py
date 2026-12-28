@@ -6,7 +6,7 @@ import pytest
 import xarray as xr
 from test_scripts import run
 
-from karadeniz.drivers import black_sea_mask, corr_ci, steric_heights, weighted_quantile
+from karadeniz.drivers import black_sea_mask, corr_ci, load_grdc, steric_heights, warming, weighted_quantile
 
 
 @pytest.fixture(scope="module")
@@ -26,6 +26,8 @@ def drivers(tmp_path_factory):
     dims, co = ("time", "latitude", "longitude"), {"time": t, "latitude": lat, "longitude": lon}
     stress = {k: (dims, rng.normal(0, 0.05, (len(t), len(lat), len(lon)))) for k in ("tauuo", "tauvo")}
     xr.Dataset(stress, coords=co).to_netcdf(out / "ruzgar_aylik.nc")
+    so = {"so": (dims, rng.normal(18, 0.2, (len(t), len(lat), len(lon))))}
+    xr.Dataset(so, coords=co).to_netcdf(out / "tuzluluk_zos_aylik.nc")
     profile(0.02, 0.0).to_netcdf(out / "derin_yillik.nc")
     ar6 = {"yil": np.arange(2020, 2101, 10), "istasyon": np.array(["x"])}
     for sc in ("ssp126", "ssp245", "ssp370", "ssp585"):
@@ -104,3 +106,50 @@ def test_sst_haritasi(nc_path, tmp_path):
         )
     run("32_sst_correlation.py", "--nc", nc_path, "--oisst", tmp_path / "oisst", "--out", tmp_path, "--min-cells", 1)
     assert (tmp_path / "sst_correlation_map.png").exists()
+
+
+def test_isinma_senaryoya_gore_artar():
+    ramp = np.linspace(1, 3, 45)
+    low, high = (warming(np.r_[ramp, np.linspace(3, f, 76)]) for f in (2.5, 8.5))
+    assert np.allclose(low[:45], high[:45]) and high[-1] > low[-1] + 2
+    assert 2.5 < warming(np.full(3000, 3.39))[-1] < 3.05  # denge: zorlama / 1,13
+
+
+def test_tuna_istasyonu_ve_ssp_modeli(nc_path, drivers, tmp_path):
+    pytest.importorskip("pyarrow")
+    t = pd.date_range("1991-01-01", "2025-12-01", freq="MS")
+    flow = np.where(t.year == 2022, -999.0, 6000.0 + 500 * np.sin(np.arange(len(t))))
+    lines = [f"{d:%Y-%m}-00;--:--; {v:10.3f};   -999.000;   0" for d, v in zip(t, flow)]
+    head = "# GRDC\nYYYY-MM-DD;hh:mm; Original; Calculated; Flag\n"
+    (tmp_path / "grdc.txt").write_text(head + "\n".join(lines), encoding="latin-1")
+    assert load_grdc(tmp_path / "grdc.txt").isna().sum() == 12
+    common = ("--nc", nc_path, "--drivers", drivers, "--out", tmp_path)
+    run("36_danube_station.py", *common, "--grdc", tmp_path / "grdc.txt")
+    assert pd.read_csv(tmp_path / "danube_station.csv").istasyon.notna().sum() >= 10
+
+    years = np.repeat(np.arange(1980, 2101), 12)
+    d = [pd.DataFrame({"scenario": s, "year": years, "erf_total_wm2": 1 + k * (years - 1980) / 120})
+         for s, k in (("ssp126", 2), ("ssp245", 4), ("ssp370", 6), ("ssp585", 8))]  # fmt: skip
+    pd.concat(d).to_parquet(tmp_path / "ssp.parquet")
+    run("37_ssp_forcing.py", *common, "--ssp", tmp_path / "ssp.parquet")
+    r = pd.read_csv(tmp_path / "ssp_forcing.csv").query("yil == 2100 and ayiklanan == 'yok'")
+    line = r[r.bicim == "dogrusal"].orta_cm
+    assert np.allclose(line, 0.3 * 95.5, atol=1.5)
+    assert (r[r.bicim == "hiz~sicaklik"].orta_cm.to_numpy() > 0).all()
+
+
+def test_butun_verili_convlstm(nc_path, drivers, tmp_path):
+    pytest.importorskip("torch")
+    lat, lon = np.arange(40.875, 47.2, 0.25), np.arange(27.125, 42.2, 0.25)
+    (tmp_path / "oisst").mkdir()
+    rng = np.random.default_rng(3)
+    for y in range(1993, 2019):
+        t = pd.date_range(f"{y}-01-01", periods=12, freq="MS")
+        x = 15 + rng.normal(size=(12, len(lat), len(lon)))
+        xr.Dataset({"sst": (("time", "lat", "lon"), x)}, coords={"time": t, "lat": lat, "lon": lon}).to_netcdf(
+            tmp_path / "oisst" / f"{y}.nc"
+        )
+    run("38_convlstm_all_inputs.py", "--nc", nc_path, "--drivers", drivers, "--oisst", tmp_path / "oisst",
+        "--out", tmp_path, "--seeds", 1, "--epochs", 1, "--filters", 2)  # fmt: skip
+    r = pd.read_csv(tmp_path / "convlstm_all_inputs.csv")
+    assert set(r.ufuk_ay) == {1, 3, 6, 12} and r.rmse_cm.notna().all()

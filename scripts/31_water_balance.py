@@ -11,7 +11,16 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from karadeniz.data import load_sla
-from karadeniz.drivers import FLOWS, annual_table, anomaly, basin_sla, corr_ci, corrected_trend, load_water
+from karadeniz.drivers import (
+    FLOWS,
+    annual_table,
+    anomaly,
+    basin_sla,
+    corr_ci,
+    corrected_trend,
+    load_water,
+    out_of_sample_r2,
+)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--nc", default="data/yeni_altimetri_verisi.nc", help="altimetri NetCDF dosyası")
@@ -37,13 +46,7 @@ print(lag[lag.gecikme_ay <= 2].round(2).to_string(index=False))
 # Açıklanan oran: 0-3 ay önceki akılar, dörder yıllık dışarıda bırakılan dönemlerde
 rows = []
 for name, cols in {**{c: [c] for c in FLOWS}, "nehir+yagis+buhar": FLOWS}.items():
-    Q = pd.concat([Z.SLA] + [Z[c].shift(k) for c in cols for k in range(4)], axis=1).dropna()
-    y, X, year = Q.iloc[:, 0].to_numpy(), Q.iloc[:, 1:].to_numpy(), Q.index.year
-    p = np.zeros(len(y))
-    for f in range(year.min(), year.max() + 1, 4):
-        m = (year >= f) & (year < f + 4)
-        p[m] = X[m] @ np.linalg.lstsq(X[~m], y[~m], rcond=None)[0]
-    rows.append((name, 1 - ((y - p) ** 2).sum() / (y**2).sum()))
+    rows.append((name, out_of_sample_r2(sla, water, cols)))
 r2 = pd.DataFrame(rows, columns=["degiskenler", "capraz_r2"])
 r2.round(3).to_csv(f"{a.out}/water_explained.csv", index=False)
 print("\nGörülmeyen dönemlerde açıklanan oran\n" + r2.round(2).to_string(index=False))
