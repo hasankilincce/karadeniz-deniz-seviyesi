@@ -1,0 +1,14 @@
+olcut,reanaliz,istasyon
+ortak_ay,353.0,353.0
+ortalama_m3s,6446.615,6440.887
+reanaliz_istasyon_r,0.976,
+reanaliz_istasyon_r_mevsimsiz,0.965,
+sla_r,0.625,0.626
+sla_alt95,0.492,0.502
+sla_ust95,0.73,0.725
+aciklanan_nehir+yagis,0.414,0.428
+trend_nehir+yagis,3.379,3.219
+trend_ci95_nehir+yagis,1.068,1.083
+aciklanan_uc_akim,0.503,0.513
+trend_uc_akim,2.91,2.721
+trend_ci95_uc_akim,1.456,1.495

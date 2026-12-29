@@ -1,0 +1,10 @@
+derinlik_m,bilesen,trend_mm_yil,ci95
+100,termosterik,0.65,0.14
+100,halosterik,-1.12,1.5
+100,sterik,-0.47,1.63
+200,termosterik,0.8,0.15
+200,halosterik,-1.54,1.84
+200,sterik,-0.74,1.92
+500,termosterik,0.84,0.16
+500,halosterik,-1.69,2.09
+500,sterik,-0.85,2.13

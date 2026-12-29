@@ -9,6 +9,7 @@ description = "Karadeniz'de uydu altimetrisiyle deniz seviyesi trendi ve ConvLST
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "gsw",
     "matplotlib",
     "netCDF4",
     "numpy",
@@ -19,6 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 model = ["scikit-learn", "torch"]
+veri = ["cdsapi", "copernicusmarine", "dask", "numcodecs", "pyarrow"]
 dev = ["pytest", "ruff"]
 
 [tool.setuptools.packages.find]

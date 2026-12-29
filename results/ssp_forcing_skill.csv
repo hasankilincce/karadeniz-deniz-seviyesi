@@ -1,0 +1,13 @@
+ayiklanan,bicim,gorulmeyen_yil_rmse_cm
+yok,hiz~sicaklik,5.1
+yok,hiz~zorlama,5.09
+yok,seviye~zorlama,4.74
+yok,dogrusal,5.11
+nehir+yagis,hiz~sicaklik,2.86
+nehir+yagis,hiz~zorlama,2.84
+nehir+yagis,seviye~zorlama,2.61
+nehir+yagis,dogrusal,2.84
+uc_akim,hiz~sicaklik,2.85
+uc_akim,hiz~zorlama,2.83
+uc_akim,seviye~zorlama,2.66
+uc_akim,dogrusal,2.85
