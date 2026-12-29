@@ -44,3 +44,10 @@ NOAA OISST v2.1, günlük, 0,25°, yılda bir dosya (1993-2024), °C. Harita eki
 |---|---|---|
 | `6742900_Q_Month.txt` | GRDC, Ceatal Izmail, [Zenodo 23587317](https://zenodo.org/records/23587317), zip içindeki `Monthly/` klasörü | 1991-2025, m³/s; 2022-2024 eksik. Ölçümün sahibi INHGA (Romanya); lisans koşullarına bakın, ham veriyi depoya koymayın |
 | `blacksea_ml_basin_monthly_summary_1980_2100.parquet` | Harita ekibinin `KARADENİZ-SSP/data/ml_cube` klasörü | Yalnızca toplam etkin ışınımsal zorlama (`erf_total_wm2`) kullanılır |
+
+## Denetim verileri
+
+| Dosya | Kaynak |
+|---|---|
+| `HUST-Mascon-V01_200204-202512.nc` | GRACE/GRACE-FO aylık mascon, [Zenodo 24652846](https://doi.org/10.5281/zenodo.24652846), CC BY 4.0 |
+| `SLSAOv3.nc` | PSMSL yıllık mareograf, ters barometre düzeltmesi ve uydu, [Zenodo 17189779](https://doi.org/10.5281/zenodo.17189779), CC BY 4.0 |

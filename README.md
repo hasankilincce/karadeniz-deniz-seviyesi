@@ -117,6 +117,9 @@ python scripts/34_ar6_constrained.py
 python scripts/35_driver_forecast.py
 python scripts/36_danube_station.py
 python scripts/37_ssp_forcing.py
+python scripts/39_basin_projection.py
+python scripts/40_validation.py
+python scripts/41_basin_forecast.py
 python scripts/38_convlstm_all_inputs.py --oisst <OISST klasörü>   # 2 çekirdekte yaklaşık 1 saat
 ```
 

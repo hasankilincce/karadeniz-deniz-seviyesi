@@ -62,4 +62,20 @@ ConvLSTM'e deniz seviyesinin yanında rüzgâr gerilmesi, SST, tuzluluk, nehir, 
 - 3 ve 6 ayda kanıtlanabilir kazanç yok; 12 ayda bütün verili doğrusal model ve düzeltmesi AR(2)'den kötü.
 - Basınç bu denemede yoktur. ERA5 rüzgâr, basınç ve yağış kullanan modelin 3,33 cm'si hâlâ en iyi sonuçtur; test dönemi Nisan 2026'da bittiği için karşılaştırma birebir değildir.
 
+## Bütün Karadeniz için tek değer (`39_basin_projection.py`)
+
+Havza ortalamasından ilk uydunun (TOPEX-A) kayması çıkarılır: Ocak 1993 - Temmuz 1995 arası -1, Ağustos 1995 - Şubat 1999 arası +3 mm/yıl (Ablain vd. 2017; WCRP 2018). 1993-2022 trendi 1,80'den 1,55 mm/yıl'a iner. Copernicus'un resmî Karadeniz değeri aynı dönem için 1,40 ± 0,83'tür; o seride buzul sonrası kara hareketi (GIA) de düzeltilir, burada düzeltilmez. Trend dönem seçimine duyarlıdır (`basin_trend.csv`): 1993-2024 için 2,23 ± 1,81, 2003-2023 için 1,07 ± 3,06.
+
+Düzeltilmiş trend ve üç akım ayıklanınca SSP2-4.5 için artış 2030'da 8, 2050'de 16, 2100'de 41 cm (%17-83: 29-54). Su etkisi ayıklanmazsa 2100 değeri 36 cm olur. **Bu tablo (`basin_projection.csv`) `ar6_constrained.csv` yerine kullanılmalıdır.** Kaymanın küresel yaklaşığı kullanıldı; Karadeniz'deki gerçek değeri bilinmiyor.
+
+## Bağımsız denetim (`40_validation.py`)
+
+- **GRACE:** Havza ortalamasıyla su kütlesinin aylık oynamaları çok benzer (r = 0,90; %95: 0,85-0,94). Kütle trendi -0,4 ± 1,6 mm/yıl; Karadeniz küçük olduğu için karadaki su kaybı sinyale sızar, trend yorumlanmamalıdır. Yayımlanmış mascon çözümleri de -1,6 ile +2,1 arasında değişir (GJI 2025, ggaf316).
+- **Kıyı istasyonu:** Tuapse (PSMSL 215) ile en yakın uydu hücresi, trend çıkarılmış yıllık r = 0,89. Tek istasyondur.
+- **Tuzlanma:** 1993-2002'de halosterik etki +3,0 ± 1,9, 2003-2023'te -3,0 ± 0,6 mm/yıl (200 m). İşaret dönemle değişiyor; bütün dönem için belirsiz çıkmasının nedeni budur. 2003 sonrasındaki sonuç GJI 2025 ile aynı yöndedir.
+
+## Havza ortalamasının tahmini (`41_basin_forecast.py`)
+
+2009-2024'te dört ayrı dörder yıllık test. 1 ay sonrası RMSE: takvim+trend 6,82, AR(2) 4,45, AR(2) + rüzgâr, su akıları ve ERA5-Land **2,94** cm (dönemlere göre 2,64-3,44). LSTM 5,71, bütün verili LSTM 4,58, doğrusal model + LSTM düzeltmesi 2,96 cm. 3 ayda kazanç %3,7 (1,3-5,9); 6 ve 12 ayda kanıtlanamıyor.
+
 Analizler Claude desteğiyle hazırlanmıştır.

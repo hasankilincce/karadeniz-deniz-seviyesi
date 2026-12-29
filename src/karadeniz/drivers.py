@@ -85,6 +85,31 @@ def annual_table(sla, water, last=2024):
     return out
 
 
+def topex_a_drift(index):
+    """TOPEX-A altimetresinin kayması (mm), 1999 Şubat sonrasında sıfır.
+
+    Ablain vd. (2017) küresel düzeltmesinin yaklaşığı: Ocak 1993 - Temmuz 1995 arası -1, Ağustos 1995 - Şubat 1999 arası
+    +3 mm/yıl (WCRP 2018, Guérou vd. 2023). Seriden çıkarılır. Karadeniz'e özgü değildir.
+    """
+    t = (index.year + (index.month - 0.5) / 12).to_numpy()
+    start, turn, end = 1993.0, 1995 + 7 / 12, 1999 + 2 / 12
+    drift = -np.clip(t - start, 0, turn - start) + 3 * np.clip(t - turn, 0, end - turn)
+    return pd.Series(drift - (3 * (end - turn) - (turn - start)), index)
+
+
+def monthly_trend(s):
+    """Mevsim ayrılarak aylık serinin doğrusal trendi (birim/yıl) ve otokorelasyona göre genişletilmiş %95 aralığı."""
+    t = (s.index.year + (s.index.month - 0.5) / 12).to_numpy()
+    X = np.column_stack([t - t.mean()] + [(s.index.month == k).astype(float) for k in range(1, 13)])
+    y = s.to_numpy()
+    c = np.linalg.lstsq(X, y, rcond=None)[0]
+    e = y - X @ c
+    r = np.array([np.corrcoef(e[:-k], e[k:])[0, 1] for k in range(1, min(37, len(e) // 3))])
+    first = np.argmax(r < 0) if (r < 0).any() else len(r)
+    var = e @ e / (len(y) - 13) * np.linalg.inv(X.T @ X)[0, 0] * (1 + 2 * r[:first].sum())
+    return c[0], 1.96 * np.sqrt(var)
+
+
 def corrected_trend(table, flows):
     """Verilen akıların etkisi ayıklanmış yıllık trend: eğim, standart hata (mm/yıl), kalıntı (mm)."""
     t = table.index.to_numpy(float)
@@ -165,8 +190,10 @@ __all__ = [
     "load_grdc",
     "load_water",
     "mm_per_discharge",
+    "monthly_trend",
     "out_of_sample_r2",
     "steric_heights",
+    "topex_a_drift",
     "warming",
     "weighted_quantile",
 ]

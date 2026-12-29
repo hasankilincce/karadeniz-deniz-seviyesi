@@ -6,7 +6,16 @@ import pytest
 import xarray as xr
 from test_scripts import run
 
-from karadeniz.drivers import black_sea_mask, corr_ci, load_grdc, steric_heights, warming, weighted_quantile
+from karadeniz.drivers import (
+    black_sea_mask,
+    corr_ci,
+    load_grdc,
+    monthly_trend,
+    steric_heights,
+    topex_a_drift,
+    warming,
+    weighted_quantile,
+)
 
 
 @pytest.fixture(scope="module")
@@ -153,3 +162,58 @@ def test_butun_verili_convlstm(nc_path, drivers, tmp_path):
         "--out", tmp_path, "--seeds", 1, "--epochs", 1, "--filters", 2)  # fmt: skip
     r = pd.read_csv(tmp_path / "convlstm_all_inputs.csv")
     assert set(r.ufuk_ay) == {1, 3, 6, 12} and r.rmse_cm.notna().all()
+
+
+def test_uydu_kaymasi_duzeltmesi():
+    t = pd.date_range("1993-01-01", "2022-12-01", freq="MS")
+    d = topex_a_drift(t)
+    assert (d["1999-04":].abs() < 1e-9).all() and d["1993-01":"1993-01"].iloc[0] < -7
+    assert d.idxmin().strftime("%Y-%m") in ("1995-07", "1995-08")
+    truth = pd.Series(2.0 * (t.year + (t.month - 0.5) / 12), t)
+    assert abs(monthly_trend(truth + d - d)[0] - 2.0) < 1e-6
+    assert 0.1 < monthly_trend(truth + d)[0] - 2.0 < 0.5
+
+
+def test_havza_tahmini_ve_denetim(nc_path, drivers, tmp_path):
+    common = ("--nc", nc_path, "--drivers", drivers, "--out", tmp_path)
+    run("39_basin_projection.py", *common)
+    r = pd.read_csv(tmp_path / "basin_trend.csv").query("seri == 'ham' and ilk_yil == 1993")
+    assert np.allclose(r.mm_yil, 3.0, atol=0.3)
+    p = pd.read_csv(tmp_path / "basin_projection.csv")
+    assert set(p.seri) == {"ham", "duzeltilmis"} and (p.p17 <= p.orta_cm).all() and (p.orta_cm <= p.p83).all()
+
+    rng = np.random.default_rng(4)
+    t = pd.date_range("2002-04-15", "2018-12-15", freq=pd.DateOffset(months=1))
+    lat, lon = np.arange(40.25, 48, 0.5), np.arange(26.25, 43, 0.5)
+    lwe = np.broadcast_to(rng.normal(0, 5, len(t))[:, None, None], (len(t), len(lat), len(lon)))
+    xr.Dataset({"lwe_thickness": (("time", "lat", "lon"), lwe)}, coords={"time": t, "lat": lat, "lon": lon}).to_netcdf(
+        tmp_path / "grace.nc"
+    )
+    y = np.arange(1993, 2023)
+    gauge = {
+        "ID": ("g", [215.0]),
+        "lat": ("g", [44.1]),
+        "lon": ("g", [39.0]),
+        "year": ("t", y.astype(float)),
+        "TG": (("t", "g"), rng.normal(7000, 30, (30, 1))),
+        "IB": (("t", "g"), np.zeros((30, 1))),
+    }
+    xr.Dataset(gauge).to_netcdf(tmp_path / "gauge.nc")
+    run("40_validation.py", *common, "--grace", tmp_path / "grace.nc", "--gauges", tmp_path / "gauge.nc")
+    v = pd.read_csv(tmp_path / "validation.csv").set_index("olcut")
+    assert abs(v.deger["GRACE-uydu aylik r"]) < 0.3  # bağımsız iki seri
+
+
+def test_havza_ortalamasi_tahmini(nc_path, drivers, tmp_path):
+    pytest.importorskip("torch")
+    pytest.importorskip("pyarrow")
+    t = pd.date_range("1980-01-01", "2030-12-01", freq="MS")
+    rng = np.random.default_rng(5)
+    land = ["era5_tp_mm_day", "era5_hurs_pct", "era5_swvl1_m3m3", "era5_ssrd_wm2", "era5_t2m_mean_K"]
+    pd.DataFrame({"scenario": "ssp245", "date": t} | {k: rng.normal(size=len(t)) for k in land}).to_parquet(
+        tmp_path / "ssp.parquet"
+    )
+    run("41_basin_forecast.py", "--nc", nc_path, "--drivers", drivers, "--ssp", tmp_path / "ssp.parquet",
+        "--out", tmp_path, "--starts", 2013, "--seeds", 1, "--epochs", 3)  # fmt: skip
+    f = pd.read_csv(tmp_path / "basin_forecast.csv")
+    assert len(f) == 24 and f.rmse_cm.notna().all()
