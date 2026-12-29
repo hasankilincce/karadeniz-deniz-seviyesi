@@ -51,3 +51,4 @@ NOAA OISST v2.1, günlük, 0,25°, yılda bir dosya (1993-2024), °C. Harita eki
 |---|---|
 | `HUST-Mascon-V01_200204-202512.nc` | GRACE/GRACE-FO aylık mascon, [Zenodo 24652846](https://doi.org/10.5281/zenodo.24652846), CC BY 4.0 |
 | `SLSAOv3.nc` | PSMSL yıllık mareograf, ters barometre düzeltmesi ve uydu, [Zenodo 17189779](https://doi.org/10.5281/zenodo.17189779), CC BY 4.0 |
+| `cmip6_zos_zostoga_v2.zip` | CMIP6 zos ve zostoga (4,9 GB), [Zenodo 5347692](https://doi.org/10.5281/zenodo.5347692), CC BY 4.0; `42_prepare_cmip6.py` ile küçük CSV'ye çevrilir |

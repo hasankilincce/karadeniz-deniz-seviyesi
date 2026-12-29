@@ -120,6 +120,8 @@ python scripts/37_ssp_forcing.py
 python scripts/39_basin_projection.py
 python scripts/40_validation.py
 python scripts/41_basin_forecast.py
+python scripts/42_prepare_cmip6.py
+python scripts/43_climate_model_ai.py
 python scripts/38_convlstm_all_inputs.py --oisst <OISST klasörü>   # 2 çekirdekte yaklaşık 1 saat
 ```
 

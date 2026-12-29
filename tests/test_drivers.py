@@ -217,3 +217,34 @@ def test_havza_ortalamasi_tahmini(nc_path, drivers, tmp_path):
         "--out", tmp_path, "--starts", 2013, "--seeds", 1, "--epochs", 3)  # fmt: skip
     f = pd.read_csv(tmp_path / "basin_forecast.csv")
     assert len(f) == 24 and f.rmse_cm.notna().all()
+
+
+def test_iklim_modellerinden_ogrenen_ag(nc_path, drivers, tmp_path):
+    pytest.importorskip("torch")
+    pytest.importorskip("pyarrow")
+    rng = np.random.default_rng(6)
+    y = np.arange(1900, 2100)
+    final = {"ssp126": 10, "ssp245": 20, "ssp585": 40}
+    rows = []
+    for m in ("AA-1", "BB-1", "CC-1", "DD-1", "EE-1", "FF-1"):
+        k = rng.uniform(0.7, 1.3)
+        for sc, top in final.items():
+            rise = k * top * np.clip((y - 1990) / 110, 0, None) ** 1.5
+            rows.append(pd.DataFrame({"model": m, "senaryo": sc, "yil": y, "zos_cm": 0.0, "zostoga_cm": rise}))
+    pd.concat(rows).to_csv(tmp_path / "cmip6.csv", index=False)
+    years = np.arange(1980, 2101)
+    d = [pd.DataFrame({"scenario": s, "year": years, "erf_total_wm2": 1 + k * (years - 1980) / 120})
+         for s, k in (("ssp126", 2), ("ssp245", 4), ("ssp370", 6), ("ssp585", 8))]  # fmt: skip
+    pd.concat(d).to_parquet(tmp_path / "ssp.parquet")
+    ar6 = dict(np.load(drivers / "ipcc_parcalar.npz"))
+    ar6 |= {f"{s}_okyanus": 0.4 * ar6[f"{s}_toplam_1e"] for s in ("ssp126", "ssp245", "ssp370", "ssp585")}
+    np.savez(tmp_path / "ipcc_parcalar.npz", **ar6)
+    (tmp_path / "su_dengesi.csv").write_bytes((drivers / "su_dengesi.csv").read_bytes())
+    g = {"lat": ("g", [44.1]), "lon": ("g", [39.0]), "year": ("t", np.arange(1993.0, 2023))}
+    g |= {k: (("t", "g"), np.linspace(0, 40, 30)[:, None]) for k in ("SLF", "GRD")}
+    xr.Dataset(g).to_netcdf(tmp_path / "gauge.nc")
+    run("43_climate_model_ai.py", "--nc", nc_path, "--drivers", tmp_path, "--ssp", tmp_path / "ssp.parquet",
+        "--gauges", tmp_path / "gauge.nc", "--cmip6", tmp_path / "cmip6.csv", "--out", tmp_path,
+        "--seeds", 1, "--epochs", 60, "--copies", 3)  # fmt: skip
+    p = pd.read_csv(tmp_path / "climate_ai_projection.csv").query("yil == 2100")
+    assert len(p) == 4 and p.toplam_cm.is_monotonic_increasing

@@ -1,0 +1,13 @@
+yontem,yil,benzetim,rmse_cm,yanlilik_cm,yz_kazanci,alt95,ust95
+senaryo ortalamasi,2030,60,2.99,-0.01,,,
+senaryo ortalamasi,2050,60,4.79,-0.01,,,
+senaryo ortalamasi,2100,60,8.39,-0.0,25.8,-1.7,40.4
+ridge,2030,60,1.61,-0.08,,,
+ridge,2050,60,2.98,-0.26,,,
+ridge,2100,60,6.67,-0.15,6.7,3.2,11.3
+yapay zeka,2030,60,1.61,-0.1,,,
+yapay zeka,2050,60,2.88,-0.23,,,
+yapay zeka,2100,60,6.22,0.23,,,
+egimi uzatma,2030,60,1.82,-0.58,,,
+egimi uzatma,2050,60,4.2,-2.55,,,
+egimi uzatma,2100,60,13.58,-7.49,54.2,38.2,68.1

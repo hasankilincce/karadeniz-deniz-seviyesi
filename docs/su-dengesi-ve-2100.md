@@ -78,4 +78,14 @@ Düzeltilmiş trend ve üç akım ayıklanınca SSP2-4.5 için artış 2030'da 8
 
 2009-2024'te dört ayrı dörder yıllık test. 1 ay sonrası RMSE: takvim+trend 6,82, AR(2) 4,45, AR(2) + rüzgâr, su akıları ve ERA5-Land **2,94** cm (dönemlere göre 2,64-3,44). LSTM 5,71, bütün verili LSTM 4,58, doğrusal model + LSTM düzeltmesi 2,96 cm. 3 ayda kazanç %3,7 (1,3-5,9); 6 ve 12 ayda kanıtlanamıyor.
 
+## 2100 için yapay zekâ (`42_prepare_cmip6.py`, `43_climate_model_ai.py`)
+
+Gözlenen 32 yıl geleceği öğretemez; iklim modelleri öğretebilir. 20 CMIP6 modelinin üç senaryodaki (SSP1-2.6, 2-4.5, 5-8.5) 60 benzetiminde küçük bir sinir ağı, 1993-2024 deniz seviyesinden ve senaryonun ısınmasından 2030-2100 değerini öğrenir. Sınamada her seferinde bir model ailesi (12 aile) bütünüyle dışarıda bırakılır. Karadeniz'in modellerdekinden büyük oynaklığı, eğitimde gürültü eklenerek taklit edilir.
+
+2100 için RMSE: eğimi uzatma 13,6; senaryo ortalaması 8,4; ridge 6,7; **yapay zekâ 6,2 cm**. Kazanç eğimi uzatmaya göre %54 (38-68), ridge'e göre %7 (3-11), senaryo ortalamasına göre %26 (-2-40; kanıtlanmış değil).
+
+Uydu ölçümüne uygulanınca (TOPEX-A kayması, su akıları ve kara buzu payı çıkarılarak) ve AR6'nın kara buzu payı eklenince 2100 artışı SSP1-2.6 / 2-4.5 / 3-7.0 / 5-8.5 için 37, 47, 55, 66 cm; SSP2-4.5'in %17-83 aralığı 37-59.
+
+Sınırlar: Bu ızgarada çoğu modelde Karadeniz yoktur, Doğu Akdeniz ve Ege kullanıldı. Yapay zekâ yalnızca okyanus payını tahmin eder; toplamın yaklaşık yarısı olan kara buzu doğrudan AR6'dandır. SSP3-7.0 eğitimde yoktu, değeri ara değerlemedir. Kara buzunun geçmişteki payı tek noktadan (Tuapse) alındı.
+
 Analizler Claude desteğiyle hazırlanmıştır.
